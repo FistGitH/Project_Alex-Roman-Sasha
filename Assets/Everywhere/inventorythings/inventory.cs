@@ -16,7 +16,7 @@ public class inventory : MonoBehaviour
     [SerializeField] private GameObject player;
     [SerializeField] private Vector3 dispos;
     private int curfreeinx = 0;
-    private int cci = 0;
+    public int cci = 0;
 
     private void Awake()
     {
@@ -62,7 +62,9 @@ public class inventory : MonoBehaviour
         int a = ininv(i);
         if(a != -1)
         {
-            inv[a].gameObject.SetActive(true);
+            inv[a].invslot = 10;
+            inv[a].mr.enabled = true;
+            inv[a].interact = true;
             inv[a].gameObject.transform.position = player.transform.position + dispos;
             inv[a] = null;
             showumages();
@@ -112,7 +114,7 @@ public class inventory : MonoBehaviour
         }
     }
 
-    private int ininv(item it)
+    public int ininv(item it)
     {
         for(int i =0; i<inv.Length; i++)
         {

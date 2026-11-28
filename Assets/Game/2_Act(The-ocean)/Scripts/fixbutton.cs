@@ -3,20 +3,30 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Composites;
 
-public class fixbutton : MonoBehaviour
+public class fixbutton : item
 {
     [SerializeField] private button button;
     [SerializeField] private GameObject intpanel;
     [SerializeField] private TextMeshProUGUI text;
     public string helptext = "you are not near buton needing these tools";
-    private bool nearthebutton;
+    private bool nearthebutton = true;
+
+
     private void Update()
     {
-        if (Keyboard.current.eKey.isPressed)
+        if (iteractable && Keyboard.current.eKey.isPressed)
         {
+            pickup();
+            inv();
+        }
+        if (Keyboard.current.eKey.isPressed && theinv.cci == invslot)
+        {
+            nearthebutton = button.playernear;
             if (nearthebutton)
             {
                 button.fix();
+                theinv.it_remove(gameObject.GetComponent<fixbutton>());
+                Destroy(gameObject);
             }
             else if(intpanel != null && text != null) 
             {
@@ -25,23 +35,22 @@ public class fixbutton : MonoBehaviour
             }
         }
     }
-
-    public void OnTriggerEnter(Collider other)
+    private void inv()
     {
-        if(other.gameObject == button.gameObject)
+        invslot = theinv.ininv(gameObject.GetComponent<fixbutton>());
+    }
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (collision.gameObject.tag == pltag)
         {
-            nearthebutton = true;
-            if(intpanel != null)
-            {
-                intpanel.SetActive(false);
-            }
+            iteractable = true;
         }
     }
-    private void OnTriggerExit(Collider other)
+    private void OnCollisionExit(Collision collision)
     {
-        if (other.gameObject == button.gameObject)
+        if (collision.gameObject.tag == pltag)
         {
-            nearthebutton = false;
+            iteractable = false;
         }
     }
 }

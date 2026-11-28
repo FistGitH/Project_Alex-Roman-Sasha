@@ -12,11 +12,11 @@ public class button : MonoBehaviour
     public string message2 = "button needs fixing";
 
     public bool openable;
-    private bool playernear;
+    public bool playernear;
 
     void Update()
     {
-        if(playernear && Keyboard.current.eKey.isPressed)
+        if(openable && playernear && Keyboard.current.eKey.isPressed)
         {
             gk.delete_obstacle();
             gameObject.SetActive(false);
@@ -35,9 +35,9 @@ public class button : MonoBehaviour
         if (other.gameObject.tag == playertag)
         {
             ipanel.SetActive(true);
+            playernear = true;
             if (openable)
             {
-                playernear = true;
                 text.text = message1;
             }
             else

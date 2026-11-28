@@ -12,6 +12,9 @@ GameObject:
   - component: {fileID: 6231806316361328234}
   - component: {fileID: 8849390910816048137}
   - component: {fileID: 4406601984943224592}
+  - component: {fileID: 412342894888801187}
+  - component: {fileID: 8871240846611956308}
+  - component: {fileID: 4784125691745388472}
   m_Layer: 0
   m_Name: button_fixing_tools
   m_TagString: Untagged
@@ -112,3 +115,62 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &412342894888801187
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4183735388171104438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a65283f7754b27848b322d2cf5cf1964, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::fixbutton
+  button: {fileID: 0}
+  intpanel: {fileID: 0}
+  text: {fileID: 0}
+  helptext: you are not near buton needing these tools
+--- !u!54 &8871240846611956308
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4183735388171104438}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &4784125691745388472
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4183735388171104438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8cb811971d11a334a9af7d51437bce3d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::item
+  theinv: {fileID: 0}
+  pltag: Player
+  data: {fileID: 0}
+  amount: 1
