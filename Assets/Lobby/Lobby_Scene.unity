@@ -27,7 +27,7 @@ RenderSettings:
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
   m_SkyboxMaterial: {fileID: 2100000, guid: e99e13e3e534b5d47a67fc531a0c757e, type: 2}
-  m_HaloStrength: 0.5
+  m_HaloStrength: 0.046
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
   m_HaloTexture: {fileID: 0}
@@ -17594,6 +17594,34 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 89c8e32191847564c826ae0390523873, type: 2}
+    - target: {fileID: 9222065738425870839, guid: ed3c70b8c7a1fad4eafdfea0d5722ee7, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.8683535
+      objectReference: {fileID: 0}
+    - target: {fileID: 9222065738425870839, guid: ed3c70b8c7a1fad4eafdfea0d5722ee7, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.09236091
+      objectReference: {fileID: 0}
+    - target: {fileID: 9222065738425870839, guid: ed3c70b8c7a1fad4eafdfea0d5722ee7, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.39217895
+      objectReference: {fileID: 0}
+    - target: {fileID: 9222065738425870839, guid: ed3c70b8c7a1fad4eafdfea0d5722ee7, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.28918397
+      objectReference: {fileID: 0}
+    - target: {fileID: 9222065738425870839, guid: ed3c70b8c7a1fad4eafdfea0d5722ee7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 3.808
+      objectReference: {fileID: 0}
+    - target: {fileID: 9222065738425870839, guid: ed3c70b8c7a1fad4eafdfea0d5722ee7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -47.404
+      objectReference: {fileID: 0}
+    - target: {fileID: 9222065738425870839, guid: ed3c70b8c7a1fad4eafdfea0d5722ee7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 35.166
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: 65702495048144492, guid: ed3c70b8c7a1fad4eafdfea0d5722ee7, type: 3}

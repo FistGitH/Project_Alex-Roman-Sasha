@@ -6,6 +6,7 @@ using TMPro;
 public class OpenDoor : MonoBehaviour
 {
     private Animator animator;
+    private DoorSceneLoader sceneExit;
 
     public bool IsOpen => animator != null && animator.GetBool("EnterTrigger");
 
@@ -41,6 +42,7 @@ public class OpenDoor : MonoBehaviour
     private void Awake()
     {
         animator = GetComponentInChildren<Animator>();
+        sceneExit = GetComponent<DoorSceneLoader>();
 
         if (openSlider != null)
         {
@@ -62,8 +64,14 @@ public class OpenDoor : MonoBehaviour
 
     private void Update()
     {
-        if (!playerInside)
+        if (!playerInside || Time.timeScale == 0f || Keyboard.current == null)
             return;
+
+        if (sceneExit != null && !sceneExit.CanOpen)
+        {
+            if (interactionText != null) interactionText.text = sceneExit.LockedMessage;
+            return;
+        }
 
         // ==============================
         // ÄÂÅÐÜ ÁÅÇ ÊËÞ×À
@@ -178,7 +186,9 @@ public class OpenDoor : MonoBehaviour
         {
             interactionPanel.SetActive(true);
 
-            if (Needkey)
+            if (sceneExit != null && !sceneExit.CanOpen)
+                interactionText.text = sceneExit.LockedMessage;
+            else if (Needkey)
                 interactionText.text = "Hold [E] to Unlock";
             else
                 interactionText.text = "Press [E] to Open";

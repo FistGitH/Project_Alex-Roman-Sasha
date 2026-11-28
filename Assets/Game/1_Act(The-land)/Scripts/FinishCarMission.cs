@@ -1,178 +1,131 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class FinishCarMission : MonoBehaviour
 {
-    [Header("Cars")]
-    [SerializeField] private GameObject CarForAnim;
-
-    [Header("Cameras")]
-    [SerializeField] private GameObject CurrentCamera;
-    [SerializeField] private GameObject AnimationCamera;
-
-    [Header("Parking")]
+    [SerializeField] private Car car;
+    [SerializeField] private traficlight[] signals;
+    [SerializeField] private TMP_Text objective;
+    [SerializeField] private RidePatrol patrolPrefab;
+    [SerializeField] private GameObject CarForAnim, CurrentCamera, AnimationCamera;
     [SerializeField] private Transform ParkingPoint;
-
     [SerializeField] private float driveTime = 4f;
+    [SerializeField] private AnimationCurve movementCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+    [SerializeField] private string destination = "Pier_Scene";
 
-    // Чем выше - тем плавнее разгон/торможение
-    [SerializeField]
-    private AnimationCurve movementCurve =
-        AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
-
-    private GameObject OurCar;
-
-    private bool missionStarted = false;
+    private enum Stage { OnFoot, Driving, Parking, Arrest }
+    private Stage stage;
+    private int nextSignal;
+    private Vector3 lastBumper;
+    private int shownDistance = -1;
 
     private void Awake()
     {
-        if (CarForAnim != null)
+        CarForAnim.SetActive(false);
+        AnimationCamera.SetActive(false);
+        ShowBoarding();
+    }
+
+    private void ShowBoarding()
+    {
+        objective.text = "Reach your car\n<size=75%>Press [E] beside the car to get in.</size>";
+    }
+
+    private void FixedUpdate()
+    {
+        if (stage == Stage.Arrest || stage == Stage.Parking) return;
+        if (!car.HasDriver)
         {
-            CarForAnim.SetActive(false);
+            if (stage == Stage.Driving) ShowBoarding();
+            stage = Stage.OnFoot;
+            return;
         }
 
-        if (AnimationCamera != null)
+        Vector3 bumper = car.FrontBumper;
+        if (stage == Stage.OnFoot)
         {
-            AnimationCamera.SetActive(false);
+            lastBumper = bumper;
+            stage = Stage.Driving;
+            shownDistance = -1;
         }
+
+        foreach (var signal in signals)
+        {
+            if (!signal.Crossed(lastBumper, bumper)) continue;
+            if (signal.RequiresStop)
+            {
+                stage = Stage.Arrest;
+                car.StopForPolice();
+                StartCoroutine(Arrest(signal));
+                return;
+            }
+            if (nextSignal < signals.Length && signal == signals[nextSignal])
+            {
+                nextSignal++;
+                shownDistance = -1;
+            }
+        }
+        lastBumper = bumper;
+
+        bool parking = nextSignal == signals.Length;
+        Vector3 target = parking ? transform.position : signals[nextSignal].StopLine;
+        int meters = Mathf.RoundToInt(Vector3.Distance(bumper, target) / 5f) * 5;
+        if (meters == shownDistance) return;
+        shownDistance = meters;
+        objective.text = parking
+            ? $"Park at work\n<size=75%>Enter the marked parking area  В·  {meters} m</size>"
+            : $"Drive to work  В·  {nextSignal}/{signals.Length}\n<size=75%>Next traffic light  В·  {meters} m</size>";
+    }
+
+    private IEnumerator Arrest(traficlight signal)
+    {
+        objective.text = "Red light violation\n<size=75%>Pull over for the patrol.</size>";
+        Vector3 forward = signal.transform.forward;
+        Vector3 across = signal.transform.right;
+        Vector3 roadCenter = signal.StopLine;
+        float side = Vector3.Dot(car.transform.position - roadCenter, across) > 0f ? -1f : 1f;
+        // Bring the oncoming patrol down the opposite lane and stop in front of the driver.
+        Vector3 stop = car.transform.position + forward * 10f;
+        stop += across * (Vector3.Dot(roadCenter - stop, across) + side * 3f);
+        var patrol = Instantiate(patrolPrefab, stop + forward * 38f, Quaternion.LookRotation(forward));
+        yield return patrol.PullUp(stop, forward);
+        objective.text = "Under arrest\n<size=75%>The drive will restart.</size>";
+        yield return new WaitForSeconds(2.5f);
+        SceneManager.LoadSceneAsync(gameObject.scene.buildIndex);
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (missionStarted)
-            return;
+        if (stage != Stage.Driving || !car.HasDriver || nextSignal != signals.Length ||
+            other.isTrigger || other.attachedRigidbody != car.GetComponent<Rigidbody>()) return;
 
-        Car car = other.GetComponentInParent<Car>();
-
-        if (car == null)
-            return;
-
-        missionStarted = true;
-
-        OurCar = car.gameObject;
-
-        StartMission();
+        stage = Stage.Parking;
+        StartCoroutine(Park());
     }
 
-    private void StartMission()
+    private IEnumerator Park()
     {
-        // Сохраняем позицию настоящей машины
-        Vector3 startPosition =
-            OurCar.transform.position;
-
-        Quaternion startRotation =
-            OurCar.transform.rotation;
-
-        // Выключаем настоящую машину
-        OurCar.SetActive(false);
-
-        // Включаем машину для кат-сцены
+        objective.text = "Parking at work";
+        Vector3 start = car.transform.position;
+        Quaternion rotation = car.transform.rotation;
+        CarForAnim.transform.SetPositionAndRotation(start, rotation);
         CarForAnim.SetActive(true);
+        car.gameObject.SetActive(false);
+        CurrentCamera.SetActive(false);
+        AnimationCamera.SetActive(true);
 
-        // Ставим её точно туда,
-        // где была настоящая машина
-        CarForAnim.transform.position =
-            startPosition;
-
-        CarForAnim.transform.rotation =
-            startRotation;
-
-        // Переключаем камеры
-        if (CurrentCamera != null)
+        for (float timer = 0f; timer < driveTime; timer += Time.deltaTime)
         {
-            CurrentCamera.SetActive(false);
-        }
-
-        if (AnimationCamera != null)
-        {
-            AnimationCamera.SetActive(true);
-        }
-
-        // Убираем trigger миссии вниз
-        transform.position =
-            new Vector3(
-                transform.position.x,
-                -10f,
-                transform.position.z
-            );
-
-        StartCoroutine(LastAnimation());
-    }
-
-    private IEnumerator LastAnimation()
-    {
-        if (ParkingPoint == null)
-        {
-            Debug.LogError(
-                "ParkingPoint не установлен!"
-            );
-
-            yield break;
-        }
-
-        Vector3 startPosition =
-            CarForAnim.transform.position;
-
-        Quaternion startRotation =
-            CarForAnim.transform.rotation;
-
-        Vector3 targetPosition =
-            ParkingPoint.position;
-
-        Quaternion targetRotation =
-            ParkingPoint.rotation;
-
-        float timer = 0f;
-
-        while (timer < driveTime)
-        {
-            timer += Time.deltaTime;
-
-            float t =
-                Mathf.Clamp01(
-                    timer / driveTime
-                );
-
-            // Плавный разгон и торможение
-            float smoothT =
-                movementCurve.Evaluate(t);
-
-            // Плавно двигаем
-            CarForAnim.transform.position =
-                Vector3.Lerp(
-                    startPosition,
-                    targetPosition,
-                    smoothT
-                );
-
-            // Плавно поворачиваем
-            CarForAnim.transform.rotation =
-                Quaternion.Slerp(
-                    startRotation,
-                    targetRotation,
-                    smoothT
-                );
-
+            float t = movementCurve.Evaluate(timer / driveTime);
+            CarForAnim.transform.SetPositionAndRotation(Vector3.Lerp(start, ParkingPoint.position, t),
+                Quaternion.Slerp(rotation, ParkingPoint.rotation, t));
             yield return null;
         }
-
-        // В конце ставим абсолютно точно
-        CarForAnim.transform.position =
-            targetPosition;
-
-        CarForAnim.transform.rotation =
-            targetRotation;
-
-        // Немного ждём после парковки
+        CarForAnim.transform.SetPositionAndRotation(ParkingPoint.position, ParkingPoint.rotation);
+        objective.text = "Arrived at work";
         yield return new WaitForSeconds(1.5f);
-
-        LoadNextScene();
-    }
-
-    private void LoadNextScene()
-    {
-        Debug.Log("Parking finished!");
-
-        // Тут потом загрузишь следующую сцену
+        SceneManager.LoadSceneAsync(destination);
     }
 }

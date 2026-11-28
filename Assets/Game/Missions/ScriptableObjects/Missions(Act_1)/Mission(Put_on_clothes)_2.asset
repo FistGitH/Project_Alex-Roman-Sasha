@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Mission(Put_on_clothes)_2
   m_EditorClassIdentifier: 
   missionID: 2
-  title: Wash your face
-  description: Go and put on your clothes.
+  title: Get dressed
+  description: Put on your clothes at the wardrobe.
   type: 1
   targetID: Clothes
   requiredAmount: 1
-  nextMission: {fileID: 11400000, guid: cbca06d5a7f5e6e48a93b075dd5ea544, type: 2}
+  nextMission: {fileID: 11400000, guid: 8266f688cfa44723bec787c7d08a6a35, type: 2}

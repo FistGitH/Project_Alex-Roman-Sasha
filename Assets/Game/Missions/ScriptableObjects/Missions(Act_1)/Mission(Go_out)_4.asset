@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0055c47ee8cf33742a4e4bf8eb7fbde0, type: 3}
   m_Name: Mission(Go_out)_4
   m_EditorClassIdentifier: 
-  missionID: 2
+  missionID: land.exit
   title: Go out
-  description: Go out of house.
+  description: Open the main door and leave for work.
   type: 1
   targetID: Out
   requiredAmount: 1

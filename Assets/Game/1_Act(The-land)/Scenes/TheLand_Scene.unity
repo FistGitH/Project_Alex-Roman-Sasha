@@ -14,10 +14,10 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 0
-  m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  m_Fog: 1
+  m_FogColor: {r: 0.57, g: 0.64, b: 0.68, a: 1}
   m_FogMode: 3
-  m_FogDensity: 0.01
+  m_FogDensity: 0.0035
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
   m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: a0b8c0be23444324b3e5e7d5379b243c, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -37,7 +37,7 @@ RenderSettings:
   m_ReflectionBounces: 1
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
-  m_Sun: {fileID: 0}
+  m_Sun: {fileID: 1363639552}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -2208,7 +2208,7 @@ MonoBehaviour:
     m_Bits: 1
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 0
+  m_RenderPostProcessing: 1
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0
@@ -3991,6 +3991,7 @@ GameObject:
   - component: {fileID: 156515773}
   - component: {fileID: 156515774}
   - component: {fileID: 156515775}
+  - component: {fileID: 156515776}
   m_Layer: 0
   m_Name: Clothes
   m_TagString: Untagged
@@ -4034,11 +4035,12 @@ MonoBehaviour:
   interactionPanel: {fileID: 128571791}
   interactionText: {fileID: 887377518}
   interactionCanvasGroup: {fileID: 128571793}
-  interactionMessage: Click E to put on clothes
-  fadeDuration: 1
+  interactionMessage: Hold [E] to get dressed
+  fadeDuration: 0.18
   progressPanel: {fileID: 394918367}
   progressSlider: {fileID: 1893260950}
   hideUIDelay: 3
+  keepObjectAfterCompletion: 1
 --- !u!65 &156515775
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -4059,6 +4061,27 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 3.39}
+  m_Center: {x: 0, y: -1.28, z: 0}
+--- !u!65 &156515776
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 156515772}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3, y: 2.2, z: 3.8}
   m_Center: {x: 0, y: -1.28, z: 0}
 --- !u!1 &162422135 stripped
 GameObject:
@@ -5904,18 +5927,18 @@ Light:
   serializedVersion: 11
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.47
-  m_Range: 10
+  m_Intensity: 1.65
+  m_Range: 4.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 0
+    m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 1
+    m_Strength: 0.76
     m_Bias: 0.05
-    m_NormalBias: 0.4
+    m_NormalBias: 0.15
     m_NearPlane: 0.2
     m_CullingMatrixOverride:
       e00: 1
@@ -5947,8 +5970,8 @@ Light:
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
-  m_ColorTemperature: 6570
-  m_UseColorTemperature: 0
+  m_ColorTemperature: 3050
+  m_UseColorTemperature: 1
   m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
@@ -6849,6 +6872,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 306654128}
+  - component: {fileID: 306654129}
+  - component: {fileID: 306654130}
   m_Layer: 0
   m_Name: Fridge
   m_TagString: Untagged
@@ -6872,6 +6897,53 @@ Transform:
   - {fileID: 606606066}
   m_Father: {fileID: 282336812}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &306654129
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 306654127}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.4, y: 2.7, z: 3.6}
+  m_Center: {x: -0.31, y: -0.65, z: -0.26}
+--- !u!114 &306654130
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 306654127}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e5913475603a93438ae70b610da6882, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mission: {fileID: 11400000, guid: 8266f688cfa44723bec787c7d08a6a35, type: 2}
+  interactionType: 1
+  completionMode: 0
+  progressAmount: 1
+  completionTime: 1.2
+  interactionPanel: {fileID: 128571791}
+  interactionText: {fileID: 887377518}
+  interactionCanvasGroup: {fileID: 128571793}
+  interactionMessage: Hold [E] to take breakfast ingredients
+  fadeDuration: 0.18
+  progressPanel: {fileID: 394918367}
+  progressSlider: {fileID: 1893260950}
+  hideUIDelay: 3
+  keepObjectAfterCompletion: 1
 --- !u!1 &310770083
 GameObject:
   m_ObjectHideFlags: 0
@@ -8396,8 +8468,8 @@ Light:
   serializedVersion: 11
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.47
-  m_Range: 10
+  m_Intensity: 0.72
+  m_Range: 3.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
@@ -8439,8 +8511,8 @@ Light:
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
-  m_ColorTemperature: 6570
-  m_UseColorTemperature: 0
+  m_ColorTemperature: 3050
+  m_UseColorTemperature: 1
   m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
@@ -10848,6 +10920,8 @@ MonoBehaviour:
   interactionPanel: {fileID: 1470903788}
   interactionText: {fileID: 1219243837}
   audioSource: {fileID: 535636536}
+  startOn: 1
+  switchMission: {fileID: 11400000, guid: e0931c504cbf45d19bc0df4362c98db5, type: 2}
 --- !u!65 &535636539
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -10992,18 +11066,18 @@ Light:
   serializedVersion: 11
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.47
-  m_Range: 10
+  m_Intensity: 1.65
+  m_Range: 4.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 0
+    m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 1
+    m_Strength: 0.76
     m_Bias: 0.05
-    m_NormalBias: 0.4
+    m_NormalBias: 0.15
     m_NearPlane: 0.2
     m_CullingMatrixOverride:
       e00: 1
@@ -11035,8 +11109,8 @@ Light:
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
-  m_ColorTemperature: 6570
-  m_UseColorTemperature: 0
+  m_ColorTemperature: 3550
+  m_UseColorTemperature: 1
   m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
@@ -13611,8 +13685,8 @@ Light:
   serializedVersion: 11
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.47
-  m_Range: 10
+  m_Intensity: 0.72
+  m_Range: 3.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
@@ -13654,8 +13728,8 @@ Light:
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
-  m_ColorTemperature: 6570
-  m_UseColorTemperature: 0
+  m_ColorTemperature: 3050
+  m_UseColorTemperature: 1
   m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
@@ -18386,8 +18460,8 @@ Light:
   serializedVersion: 11
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.47
-  m_Range: 10
+  m_Intensity: 0.72
+  m_Range: 3.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
@@ -18429,8 +18503,8 @@ Light:
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
-  m_ColorTemperature: 6570
-  m_UseColorTemperature: 0
+  m_ColorTemperature: 3550
+  m_UseColorTemperature: 1
   m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
@@ -19278,6 +19352,8 @@ MonoBehaviour:
   interactionPanel: {fileID: 1470903788}
   interactionText: {fileID: 1219243837}
   audioSource: {fileID: 927152493}
+  startOn: 1
+  switchMission: {fileID: 11400000, guid: 4afd4a2011e14b5e94c928377ecbeb11, type: 2}
 --- !u!65 &927152496
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -21364,8 +21440,8 @@ Light:
   serializedVersion: 11
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.47
-  m_Range: 10
+  m_Intensity: 0.72
+  m_Range: 3.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
@@ -21407,8 +21483,8 @@ Light:
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
-  m_ColorTemperature: 6570
-  m_UseColorTemperature: 0
+  m_ColorTemperature: 3050
+  m_UseColorTemperature: 1
   m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
@@ -21806,8 +21882,8 @@ Light:
   serializedVersion: 11
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.47
-  m_Range: 10
+  m_Intensity: 0.72
+  m_Range: 3.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
@@ -21849,8 +21925,8 @@ Light:
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
-  m_ColorTemperature: 6570
-  m_UseColorTemperature: 0
+  m_ColorTemperature: 3550
+  m_UseColorTemperature: 1
   m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
@@ -22721,8 +22797,8 @@ Light:
   serializedVersion: 11
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.47
-  m_Range: 10
+  m_Intensity: 0.72
+  m_Range: 3.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
@@ -22764,8 +22840,8 @@ Light:
   m_LightShadowCasterMode: 0
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
-  m_ColorTemperature: 6570
-  m_UseColorTemperature: 0
+  m_ColorTemperature: 3550
+  m_UseColorTemperature: 1
   m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
@@ -26467,6 +26543,7 @@ GameObject:
   - component: {fileID: 1363639553}
   - component: {fileID: 1363639552}
   - component: {fileID: 1363639554}
+  - component: {fileID: 1363639555}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -26577,6 +26654,23 @@ MonoBehaviour:
   m_LightCookieSize: {x: 1, y: 1}
   m_LightCookieOffset: {x: 0, y: 0}
   m_SoftShadowQuality: 0
+--- !u!114 &1363639555
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1363639551}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_IsGlobal: 1
+  priority: 0
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: e435eae9467246068283cf387794d358, type: 2}
 --- !u!1 &1365166030
 GameObject:
   m_ObjectHideFlags: 0
@@ -32846,9 +32940,6 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 4722820644116141313, guid: 2830c8e32abb4404a9610759586506cb, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1597703855}
-    - targetCorrespondingSourceObject: {fileID: 4722820644116141313, guid: 2830c8e32abb4404a9610759586506cb, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 1597703856}
   m_SourcePrefab: {fileID: 100100000, guid: 2830c8e32abb4404a9610759586506cb, type: 3}
 --- !u!4 &1597703852 stripped
@@ -32866,31 +32957,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 241410014754092875, guid: 2830c8e32abb4404a9610759586506cb, type: 3}
   m_PrefabInstance: {fileID: 1597703851}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1597703855
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 177300293}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0e5913475603a93438ae70b610da6882, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  mission: {fileID: 11400000, guid: 0479606e9d8de5c44ae30c98b260035d, type: 2}
-  interactionType: 1
-  completionMode: 0
-  progressAmount: 1
-  completionTime: 3
-  interactionPanel: {fileID: 128571791}
-  interactionText: {fileID: 887377518}
-  interactionCanvasGroup: {fileID: 128571793}
-  interactionMessage: Click E to go out
-  fadeDuration: 1
-  progressPanel: {fileID: 394918367}
-  progressSlider: {fileID: 1893260950}
-  hideUIDelay: 3
 --- !u!114 &1597703856
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -32907,6 +32973,7 @@ MonoBehaviour:
   openingDelay: 1
   fadeOutDuration: 1
   fadeInDuration: 1
+  exitMission: {fileID: 11400000, guid: 0479606e9d8de5c44ae30c98b260035d, type: 2}
 --- !u!1 &1608698892 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 535845361207076354, guid: 2a8bbefd587f3ae448b17021f0fcda8c, type: 3}
@@ -33101,11 +33168,12 @@ MonoBehaviour:
   interactionPanel: {fileID: 128571791}
   interactionText: {fileID: 887377518}
   interactionCanvasGroup: {fileID: 128571793}
-  interactionMessage: Click E to cook
-  fadeDuration: 1
+  interactionMessage: Hold [E] to cook breakfast
+  fadeDuration: 0.18
   progressPanel: {fileID: 394918367}
   progressSlider: {fileID: 1893260950}
   hideUIDelay: 3
+  keepObjectAfterCompletion: 1
 --- !u!65 &1631940925
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -33125,7 +33193,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
+  m_Size: {x: 3.2, y: 2.3, z: 3.2}
   m_Center: {x: 0, y: 0.97, z: -0.2}
 --- !u!1 &1641499322
 GameObject:
@@ -33496,6 +33564,103 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1647530904}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &1648565613
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 6595444352350660428, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_Name
+      value: Canvas (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7992256437485155398, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: fadaae9c455516b4e9036229826b278e, type: 3}
 --- !u!1 &1657679942 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 12609900034655168, guid: 2a8bbefd587f3ae448b17021f0fcda8c, type: 3}
@@ -35669,11 +35834,12 @@ MonoBehaviour:
   interactionPanel: {fileID: 128571791}
   interactionText: {fileID: 887377518}
   interactionCanvasGroup: {fileID: 128571793}
-  interactionMessage: Click E to wash
-  fadeDuration: 1
+  interactionMessage: Hold [E] to wash your face
+  fadeDuration: 0.18
   progressPanel: {fileID: 394918367}
   progressSlider: {fileID: 1893260950}
   hideUIDelay: 3
+  keepObjectAfterCompletion: 1
 --- !u!65 &1788451362
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -35693,7 +35859,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
+  m_Size: {x: 3.1, y: 2, z: 3}
   m_Center: {x: 0.5, y: 0, z: 0}
 --- !u!1 &1791811263
 GameObject:
@@ -42434,3 +42600,4 @@ SceneRoots:
   - {fileID: 707186088}
   - {fileID: 282336812}
   - {fileID: 217370758}
+  - {fileID: 1648565613}

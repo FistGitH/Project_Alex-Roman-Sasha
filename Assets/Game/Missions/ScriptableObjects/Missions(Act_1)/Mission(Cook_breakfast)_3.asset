@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0055c47ee8cf33742a4e4bf8eb7fbde0, type: 3}
   m_Name: Mission(Cook_breakfast)_3
   m_EditorClassIdentifier: 
-  missionID: 2
+  missionID: land.cook
   title: Breakfast
-  description: Go and cook breakfast
+  description: Cook breakfast at the stove.
   type: 1
   targetID: Cook
   requiredAmount: 1
-  nextMission: {fileID: 11400000, guid: 0479606e9d8de5c44ae30c98b260035d, type: 2}
+  nextMission: {fileID: 11400000, guid: e0931c504cbf45d19bc0df4362c98db5, type: 2}

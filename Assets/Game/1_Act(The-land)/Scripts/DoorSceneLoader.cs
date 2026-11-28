@@ -15,6 +15,20 @@ public class DoorSceneLoader : MonoBehaviour
     [SerializeField, Min(0.01f)] private float fadeOutDuration = 1f;
     [SerializeField, Min(0.01f)] private float fadeInDuration = 1f;
 
+    [SerializeField] private MissionData exitMission;
+
+    public bool CanOpen => exitMission == null ||
+        (MissionManager.Instance != null && MissionManager.Instance.GetCurrentMission() == exitMission);
+
+    public string LockedMessage
+    {
+        get
+        {
+            var current = MissionManager.Instance != null ? MissionManager.Instance.GetCurrentMission() : null;
+            return current != null ? "Before leaving: " + current.description : "Finish getting ready first.";
+        }
+    }
+
     private OpenDoor door;
     private bool triggered;
 
@@ -39,7 +53,7 @@ public class DoorSceneLoader : MonoBehaviour
 
     public void LoadScene()
     {
-        if (activeTransition != null)
+        if (activeTransition != null || !CanOpen)
             return;
 
         if (string.IsNullOrWhiteSpace(sceneName) ||
@@ -65,6 +79,9 @@ public class DoorSceneLoader : MonoBehaviour
         activeTransition = runner;
 
         DontDestroyOnLoad(transitionObject);
+
+        if (exitMission != null)
+            MissionManager.Instance.AddProgress(exitMission.targetID);
 
         runner.StartCoroutine(runner.Transition(
             sceneName,
