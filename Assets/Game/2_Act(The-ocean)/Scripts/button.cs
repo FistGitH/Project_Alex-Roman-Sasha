@@ -25,6 +25,10 @@ public class button : MonoBehaviour
         }
     }
 
+    public void fix()
+    {
+        openable = true;
+    }
 
     private void OnTriggerEnter(Collider other)
     {

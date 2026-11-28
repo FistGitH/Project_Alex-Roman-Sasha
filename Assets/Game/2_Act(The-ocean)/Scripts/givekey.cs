@@ -9,6 +9,7 @@ public class givekey : MonoBehaviour
     public void delete_obstacle()
     {
         key.transform.position += movekey;
-        Destroy(obstacletodelete);
+        if(obstacletodelete != null )
+            Destroy(obstacletodelete);
     }
 }
