@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: a0b8c0be23444324b3e5e7d5379b243c, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -30094,6 +30094,14 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: c381a5e2bf3d6ba48b5c828b87d8c538, type: 2}
+    - target: {fileID: 64000010885364042, guid: c9c10e442362b304fa498afd8bec3b1c, type: 3}
+      propertyPath: m_Convex
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 64000011694091180, guid: c9c10e442362b304fa498afd8bec3b1c, type: 3}
+      propertyPath: m_Convex
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -33218,6 +33226,7 @@ GameObject:
   - component: {fileID: 1464911730}
   - component: {fileID: 1464911729}
   - component: {fileID: 1464911732}
+  - component: {fileID: 1464911733}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -33343,6 +33352,22 @@ MonoBehaviour:
     m_MipBias: 0
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
+--- !u!114 &1464911733
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1464911728}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b6c9f1ca71548b6a443056d7e719048, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  entrances:
+  - {fileID: 990194098}
+  - {fileID: 135668019}
+  submarine: {fileID: 1631310977}
 --- !u!1001 &1467683875
 PrefabInstance:
   m_ObjectHideFlags: 0

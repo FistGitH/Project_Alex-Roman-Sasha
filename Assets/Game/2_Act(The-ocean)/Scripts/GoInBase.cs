@@ -10,7 +10,7 @@ public class GoInBase : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Submarine"))
+        if (other.GetComponentInParent<SubmarineController>() != null)
         {
             LoadScene();
         }
@@ -18,7 +18,7 @@ public class GoInBase : MonoBehaviour
 
     public void LoadScene()
     {
-        const string sceneName = "SeaDiving_Scene";
+        const string sceneName = "UnderWaterBase_Scene";
         const float fadeDuration = 1f;
 
         if (!Application.CanStreamedLevelBeLoaded(sceneName))

@@ -7,8 +7,10 @@ public class FinishCarMission : MonoBehaviour
 {
     [SerializeField] private Car car;
     [SerializeField] private traficlight[] signals;
-    [SerializeField] private TMP_Text objective;
-    [SerializeField] private RidePatrol patrolPrefab;
+    [SerializeField] private Canvas hud;
+    private TMP_Text objective;
+    [SerializeField] private Material carPaint;
+    [SerializeField] private AudioClip siren;
     [SerializeField] private GameObject CarForAnim, CurrentCamera, AnimationCamera;
     [SerializeField] private Transform ParkingPoint;
     [SerializeField] private float driveTime = 4f;
@@ -25,6 +27,17 @@ public class FinishCarMission : MonoBehaviour
     {
         CarForAnim.SetActive(false);
         AnimationCamera.SetActive(false);
+        var label = new GameObject("Drive objective", typeof(RectTransform), typeof(TextMeshProUGUI));
+        label.transform.SetParent(hud.transform, false);
+        objective = label.GetComponent<TextMeshProUGUI>();
+        objective.rectTransform.anchorMin = objective.rectTransform.anchorMax = new Vector2(0,1);
+        objective.rectTransform.pivot = new Vector2(0,1);
+        objective.rectTransform.anchoredPosition = new Vector2(24,-18);
+        objective.rectTransform.sizeDelta = new Vector2(425,85);
+        objective.fontSize = 24;
+        objective.fontStyle = FontStyles.Bold;
+        objective.raycastTarget = false;
+        objective.outlineWidth = .18f;
         ShowBoarding();
     }
 
@@ -89,7 +102,11 @@ public class FinishCarMission : MonoBehaviour
         // Bring the oncoming patrol down the opposite lane and stop in front of the driver.
         Vector3 stop = car.transform.position + forward * 10f;
         stop += across * (Vector3.Dot(roadCenter - stop, across) + side * 3f);
-        var patrol = Instantiate(patrolPrefab, stop + forward * 38f, Quaternion.LookRotation(forward));
+        var vehicle = Instantiate(CarForAnim, stop + forward * 38f, Quaternion.identity);
+        vehicle.name = "Police patrol";
+        vehicle.SetActive(true);
+        var patrol = vehicle.AddComponent<RidePatrol>();
+        patrol.Equip(carPaint, siren);
         yield return patrol.PullUp(stop, forward);
         objective.text = "Under arrest\n<size=75%>The drive will restart.</size>";
         yield return new WaitForSeconds(2.5f);

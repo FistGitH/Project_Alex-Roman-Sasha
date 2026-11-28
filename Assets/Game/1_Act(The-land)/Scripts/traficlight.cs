@@ -10,7 +10,22 @@ public class traficlight : MonoBehaviour
     [SerializeField] private float phaseOffset;
     [SerializeField] private bool routeSignal;
 
+    [SerializeField] private Material marking;
     private BoxCollider crossing;
+
+    private void Start()
+    {
+        if (!routeSignal || marking == null) return;
+        if (!Physics.Raycast(StopLine + Vector3.up * 4f, Vector3.down, out var road, 22f, ~0, QueryTriggerInteraction.Ignore)) return;
+        var stripe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        stripe.name = "Stop line";
+        stripe.GetComponent<Collider>().enabled = false;
+        stripe.transform.SetPositionAndRotation(road.point + road.normal * .018f,
+            Quaternion.LookRotation(Vector3.ProjectOnPlane(transform.forward, road.normal), road.normal));
+        stripe.transform.localScale = new Vector3(crossing.size.x * Mathf.Abs(transform.lossyScale.x) * .88f, .018f, .34f);
+        stripe.transform.SetParent(transform, true);
+        stripe.GetComponent<Renderer>().sharedMaterial = marking;
+    }
     private float started;
     private int phase = -1;
     public bool RequiresStop => phase >= 2;

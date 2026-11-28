@@ -24,6 +24,7 @@ public class GoInSubmarine : MonoBehaviour
     [SerializeField, Range(0f, 0.2f)]
     private float underwaterFogDensity = 0.045f;
 
+    [SerializeField] private PierRepair repair;
     private bool isStarted;
     private int playerCollidersInside;
 
@@ -50,11 +51,10 @@ public class GoInSubmarine : MonoBehaviour
 
     private void Update()
     {
-        if (isStarted || playerCollidersInside == 0)
+        if (isStarted)
             return;
 
-        if (Keyboard.current != null &&
-            Keyboard.current.eKey.wasPressedThisFrame)
+        if (repair != null && repair.Tick(playerCollidersInside > 0))
         {
             StartSubmarineAnimation();
         }
@@ -73,6 +73,7 @@ public class GoInSubmarine : MonoBehaviour
         }
 
         isStarted = true;
+        foreach (var mesh in GetComponentsInChildren<Renderer>()) mesh.enabled = false;
 
         currentCamera.SetActive(false);
         animCamera.SetActive(true);
@@ -144,6 +145,7 @@ public class GoInSubmarine : MonoBehaviour
 
     public void LoadScene()
     {
+        if (!isStarted) return;
         const string sceneName = "SeaDiving_Scene";
         const float fadeDuration = 1f;
 

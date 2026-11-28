@@ -31,6 +31,20 @@ public class Car : MonoBehaviour
     // Используется TrafficLight и carspawn
     public Action onbreakrules;
 
+    public bool HasDriver => inCar;
+    private bool stoppedByPolice;
+    private BoxCollider chassis;
+    public Vector3 FrontBumper => transform.TransformPoint(chassis.center - Vector3.forward * (chassis.size.z * .5f));
+    public void StopForPolice()
+    {
+        stoppedByPolice = true;
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        rb.isKinematic = true;
+        if (music != null) music.Stop();
+        if (engineSound != null) engineSound.Stop();
+    }
+
     private Rigidbody rb;
 
     private Vector2 input;
@@ -48,6 +62,7 @@ public class Car : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        chassis = GetComponent<BoxCollider>();
 
         if (move != null)
         {
@@ -73,7 +88,7 @@ public class Car : MonoBehaviour
 
     private void Update()
     {
-        if (!inCar)
+        if (!inCar || stoppedByPolice)
             return;
 
         if (move != null)
@@ -109,7 +124,7 @@ public class Car : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (!inCar)
+        if (!inCar || stoppedByPolice)
             return;
 
         Drive();
@@ -224,7 +239,7 @@ public class Car : MonoBehaviour
 
     public void ExitCar()
     {
-        if (!inCar)
+        if (!inCar || stoppedByPolice)
             return;
 
         inCar = false;

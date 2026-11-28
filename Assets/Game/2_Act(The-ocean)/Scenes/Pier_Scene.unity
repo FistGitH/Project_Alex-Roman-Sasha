@@ -114623,6 +114623,7 @@ MonoBehaviour:
   rotationSpeed: 60
   underwaterFogColor: {r: 0.03, g: 0.22, b: 0.28, a: 1}
   underwaterFogDensity: 0.045
+  repair: {fileID: 2081765329}
 --- !u!1001 &876966336
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -140165,6 +140166,7 @@ GameObject:
   - component: {fileID: 1069075955}
   - component: {fileID: 1069075954}
   - component: {fileID: 1069075953}
+  - component: {fileID: 2081765329}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -140184,8 +140186,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2fe356183b806a44586b5d6a9ab3003b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  move: {fileID: -1680190386980627800, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  jump: {fileID: -2099379676528639254, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  move: {fileID: 8176279624203304153, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  jump: {fileID: 6781373234867585377, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   audioSource: {fileID: 1069075955}
   walkSounds:
   - {fileID: 8300000, guid: 804bce131bad28e41803ba4041dc686d, type: 3}
@@ -273461,6 +273463,47 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 1cf71df3dcde70a4bbc73e59c225ed60, type: 3}
+--- !u!114 &2081765329
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1069075952}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 736ff6714e344f0782a8d144fd0d803b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  player: {fileID: 1069075958}
+  canvas: {fileID: 351781239}
+  crate: {fileID: 1000010811274378, guid: 6857ff1d3761e21479727f3b27cc8f68, type: 3}
+  drum: {fileID: 1000012087368230, guid: a22c0c7e17126fa4f89534dc98bcac8f, type: 3}
+  supplies:
+  - part: Power relay box
+    location: Receiving bay
+    model: {fileID: 1000011804541950, guid: f6bcabe29ce92584f8125c196a931d73, type: 3}
+    finish: {fileID: 2100000, guid: 11034f815677435585e8ec9265aef799, type: 2}
+    position: {x: -15, y: 2.6, z: -21}
+  - part: Ballast valve
+    location: Cargo apron
+    model: {fileID: 1000010005835110, guid: 845bb3e01ad4efe44adb29f965b2150b, type: 3}
+    finish: {fileID: 2100000, guid: 758313d8f58a404f81e2132a1a0443fb, type: 2}
+    position: {x: -44, y: 2.6, z: -5}
+  - part: Coolant elbow
+    location: Quayside stores
+    model: {fileID: 1000010112106462, guid: 848f24f4b70670d4293d66f84bb2c61d, type: 3}
+    finish: {fileID: 2100000, guid: 758313d8f58a404f81e2132a1a0443fb, type: 2}
+    position: {x: -71, y: 2.6, z: 21}
+  crateFinish: {fileID: 2100000, guid: b80ca5d4602b420aaf3b574c7a0dbbe8, type: 2}
+  drumFinish: {fileID: 2100000, guid: 3db10bc34ef0488bb6cdd9337f3197a9, type: 2}
+  deckSurfaces:
+  - {fileID: 1412530960}
+  - {fileID: 1529974708}
+  - {fileID: 497679098}
+  - {fileID: 1754810812}
+  - {fileID: 1830929600}
+  - {fileID: 2127480237}
 --- !u!1 &2081937236 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1000012087368230, guid: a22c0c7e17126fa4f89534dc98bcac8f, type: 3}
