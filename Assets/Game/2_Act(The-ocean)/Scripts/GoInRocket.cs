@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -6,13 +7,67 @@ using UnityEngine.UI;
 
 public class GoInRocket : MonoBehaviour
 {
+    [SerializeField] private inventory inv;
+    [SerializeField] private int tilesneaded = 4;
+    [SerializeField] private itemdata generatortile;
+    [SerializeField] private GameObject intpanel;
+    [SerializeField] private TextMeshProUGUI text;
+    public string message = "press E to fix generator";
+    public string message2 = "you dont have any generator tiles";
+    private int tilescollected = 0;
+    private bool playernear;
+    private int invplace;
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player"))
         {
-            LoadScene();
+            playernear = true;
+            intpanel.SetActive(true);
+            text.text = message;
         }
     }
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.CompareTag("Player"))
+        {
+            playernear = false;
+            intpanel.SetActive(false);
+        }
+    }
+
+    private void Update()
+    {
+        if(Keyboard.current.eKey.isPressed && playernear)
+        {
+            if (findgtininv())
+            {
+                tilescollected++;
+                inv.it_remove(inv.inv[invplace], 1);
+                if(tilescollected == tilesneaded)
+                {
+                    LoadScene();
+                }
+            }
+            else
+            {
+                text.text = message2;
+            }
+        }
+    }
+
+    public bool findgtininv()
+    {
+        invplace = inv.ininv(generatortile);
+        if (invplace != -1)
+        {
+            return true;
+        }
+        else
+        {
+            return false;
+        }
+    }
+
     public void LoadScene()
     {
         const string sceneName = "SeaDiving_Scene";

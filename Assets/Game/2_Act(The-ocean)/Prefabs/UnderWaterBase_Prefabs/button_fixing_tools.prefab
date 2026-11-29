@@ -14,7 +14,6 @@ GameObject:
   - component: {fileID: 4406601984943224592}
   - component: {fileID: 412342894888801187}
   - component: {fileID: 8871240846611956308}
-  - component: {fileID: 4784125691745388472}
   m_Layer: 0
   m_Name: button_fixing_tools
   m_TagString: Untagged
@@ -127,6 +126,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a65283f7754b27848b322d2cf5cf1964, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::fixbutton
+  theinv: {fileID: 0}
+  pltag: Player
+  data: {fileID: 11400000, guid: 0911b118f5934b74cbe84f922764c74d, type: 2}
+  amount: 1
+  invslot: 10
+  mr: {fileID: 0}
+  interact: 1
   button: {fileID: 0}
   intpanel: {fileID: 0}
   text: {fileID: 0}
@@ -158,19 +164,3 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!114 &4784125691745388472
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4183735388171104438}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8cb811971d11a334a9af7d51437bce3d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::item
-  theinv: {fileID: 0}
-  pltag: Player
-  data: {fileID: 0}
-  amount: 1

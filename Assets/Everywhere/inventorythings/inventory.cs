@@ -125,6 +125,17 @@ public class inventory : MonoBehaviour
         }
         return -1;
     }
+    public int ininv(itemdata it)
+    {
+        for(int i =0; i<inv.Length; i++)
+        {
+            if(inv[i] != null && it == inv[i].data)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
 
     private void showumages()
     {
