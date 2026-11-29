@@ -112,6 +112,7 @@ public class Movement : MonoBehaviour
     private bool jumpPressed;
     private bool isRunning;
     private bool isCrouching;
+    private readonly Collider[] headroomHits = new Collider[16];
 
     private int jumps;
 
@@ -232,11 +233,11 @@ public class Movement : MonoBehaviour
                 );
         }
 
+        bool crouchRequested = Keyboard.current != null && Keyboard.current.leftCtrlKey.isPressed;
+        isCrouching = crouchRequested || !CheckCanStand();
+
         if (Keyboard.current != null)
         {
-            // Присед
-            isCrouching =
-                Keyboard.current.leftCtrlKey.isPressed;
 
             // Бег
             isRunning =
@@ -423,10 +424,10 @@ public class Movement : MonoBehaviour
         if (inCar)
             return;
 
+        HandleCrouch();
+
         if (cameraTransform == null)
             return;
-
-        HandleCrouch();
         HandleHeadBob();
         HandleCameraAnimation();
         HandleFOV();
@@ -592,22 +593,7 @@ public class Movement : MonoBehaviour
 
     private void HandleCrouch()
     {
-        bool canStand =
-            CheckCanStand();
-
-        float targetHeight;
-
-        if (isCrouching ||
-            !canStand)
-        {
-            targetHeight =
-                crouchHeight;
-        }
-        else
-        {
-            targetHeight =
-                standHeight;
-        }
+        float targetHeight = isCrouching ? crouchHeight : standHeight;
 
         currentHeight =
             Mathf.Lerp(
@@ -643,25 +629,27 @@ public class Movement : MonoBehaviour
 
     private bool CheckCanStand()
     {
-        float radius =
-            capsule.radius * 0.9f;
+        Vector3 scale = transform.lossyScale;
+        float radius = capsule.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+        float crouched = Mathf.Max(crouchHeight * Mathf.Abs(scale.y), 2f * radius);
+        float standing = Mathf.Max(standHeight * Mathf.Abs(scale.y), crouched);
+        Vector3 up = transform.up;
+        Vector3 bottom = transform.position + up * (crouched - radius);
+        Vector3 top = transform.position + up * (standing - radius);
 
-        float distance =
-            standHeight -
-            radius * 2f;
+        // Inspect the extra headroom, including ceilings already touching the capsule.
+        int count = Physics.OverlapCapsuleNonAlloc(bottom, top, Mathf.Max(0.001f, radius - 0.01f),
+            headroomHits, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Collider hit = headroomHits[i];
+            if (hit.attachedRigidbody != rb &&
+                !Physics.GetIgnoreLayerCollision(gameObject.layer, hit.gameObject.layer) &&
+                !Physics.GetIgnoreCollision(capsule, hit))
+                return false;
+        }
 
-        Vector3 start =
-            transform.position +
-            Vector3.up *
-            radius;
-
-        return !Physics.SphereCast(
-            start,
-            radius,
-            Vector3.up,
-            out RaycastHit hit,
-            distance
-        );
+        return count < headroomHits.Length;
     }
 
     // ==============================
