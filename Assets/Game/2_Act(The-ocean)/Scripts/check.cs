@@ -2,13 +2,15 @@ using UnityEngine;
 
 public class check : MonoBehaviour
 {
-    [SerializeField] public GameObject obj;
+    [SerializeField] public GameObject obj1;
+    [SerializeField] public GameObject obj2;
+    [SerializeField] public GameObject obj3;
 
     void Update()
     {
-        if (!obj.activeSelf)
+        if (!obj1.activeSelf && !obj2.activeSelf && !obj3.activeSelf)
         {
-            Debug.Log("works");
+            Destroy(gameObject);
         }
     }
 }
