@@ -1,109 +1,76 @@
 using UnityEngine;
 
+[RequireComponent(typeof(BoxCollider))]
 public class traficlight : MonoBehaviour
 {
-    [Header("Lights")]
-    [SerializeField] private GameObject rlight;
-    [SerializeField] private GameObject ylight;
-    [SerializeField] private GameObject glight;
+    [SerializeField] private GameObject rlight, ylight, glight;
+    [SerializeField, Min(0.1f)] private float changeTime = 2f;
+    [SerializeField, Min(0.1f)] private float greenSeconds = 13f;
+    [SerializeField, Min(0.1f)] private float redSeconds = 10f;
+    [SerializeField] private float phaseOffset;
+    [SerializeField] private bool routeSignal;
 
-    [Header("Settings")]
-    [SerializeField] private float changeTime = 2f;
+    [SerializeField] private Material marking;
+    private BoxCollider crossing;
 
-    private float timer;
-
-    private int lightState = 0;
-
-    // 0 = Green
-    // 1 = Yellow
-    // 2 = Red
-    // 3 = Yellow
-
-    private bool redOn = false;
+    private void Start()
+    {
+        if (!routeSignal || marking == null) return;
+        if (!Physics.Raycast(StopLine + Vector3.up * 4f, Vector3.down, out var road, 22f, ~0, QueryTriggerInteraction.Ignore)) return;
+        var stripe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        stripe.name = "Stop line";
+        stripe.GetComponent<Collider>().enabled = false;
+        stripe.transform.SetPositionAndRotation(road.point + road.normal * .018f,
+            Quaternion.LookRotation(Vector3.ProjectOnPlane(transform.forward, road.normal), road.normal));
+        stripe.transform.localScale = new Vector3(crossing.size.x * Mathf.Abs(transform.lossyScale.x) * .88f, .018f, .34f);
+        stripe.transform.SetParent(transform, true);
+        stripe.GetComponent<Renderer>().sharedMaterial = marking;
+    }
+    private float started;
+    private int phase = -1;
+    public bool RequiresStop => phase >= 2;
 
     private void Awake()
     {
-        SetGreen();
+        crossing = GetComponent<BoxCollider>();
+        started = Time.fixedTime;
+        UpdateLights();
     }
 
-    private void Update()
+    private void FixedUpdate() => UpdateLights();
+
+    private void UpdateLights()
     {
-        timer += Time.deltaTime;
-
-        if (timer >= changeTime)
-        {
-            timer = 0f;
-
-            lightState++;
-
-            if (lightState > 3)
-            {
-                lightState = 0;
-            }
-
-            ChangeLight();
-        }
+        const float prepareSeconds = 1f;
+        float green = routeSignal ? greenSeconds : changeTime;
+        float red = routeSignal ? redSeconds : changeTime;
+        float prepare = routeSignal ? prepareSeconds : changeTime;
+        float time = Mathf.Repeat(Time.fixedTime - started + phaseOffset, green + changeTime + red + prepare);
+        int next = time < green ? 0 : time < green + changeTime ? 1 : time < green + changeTime + red ? 2 : 3;
+        if (next == phase) return;
+        phase = next;
+        rlight.SetActive(phase == 2 || (routeSignal && phase == 3));
+        ylight.SetActive(phase == 1 || phase == 3);
+        glight.SetActive(phase == 0);
     }
 
-    private void ChangeLight()
+    public Vector3 StopLine => transform.TransformPoint(crossing.center);
+
+    // Intersect the swept bumper segment with the finite line across this carriageway.
+    public bool Crossed(Vector3 from, Vector3 to)
     {
-        switch (lightState)
-        {
-            case 0:
-                SetGreen();
-                break;
-
-            case 1:
-                SetYellow();
-                break;
-
-            case 2:
-                SetRed();
-                break;
-
-            case 3:
-                SetYellow();
-                break;
-        }
-    }
-
-    private void SetGreen()
-    {
-        rlight.SetActive(false);
-        ylight.SetActive(false);
-        glight.SetActive(true);
-
-        redOn = false;
-    }
-
-    private void SetYellow()
-    {
-        rlight.SetActive(false);
-        ylight.SetActive(true);
-        glight.SetActive(false);
-
-        redOn = false;
-    }
-
-    private void SetRed()
-    {
-        rlight.SetActive(true);
-        ylight.SetActive(false);
-        glight.SetActive(false);
-
-        redOn = true;
+        Vector3 a = transform.InverseTransformPoint(from) - crossing.center;
+        Vector3 b = transform.InverseTransformPoint(to) - crossing.center;
+        if (a.z >= 0f || b.z < 0f) return false;
+        Vector3 point = Vector3.Lerp(a, b, -a.z / (b.z - a.z));
+        return Mathf.Abs(point.x) <= crossing.size.x * 0.5f &&
+               Mathf.Abs(point.y) <= crossing.size.y * 0.5f;
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!redOn)
-            return;
-
-        Car car = other.GetComponentInParent<Car>();
-
-        if (car != null)
-        {
-            car.breakroadrules();
-        }
+        if (routeSignal || phase != 2) return;
+        var car = other.GetComponentInParent<Car>();
+        if (car != null) car.breakroadrules();
     }
 }

@@ -11,21 +11,36 @@ public class LampOnOff : MonoBehaviour
 
     [SerializeField] private AudioSource audioSource;
 
+    [SerializeField] private MissionData switchMission;
+    [SerializeField] private bool startOn;
+    private bool hasBeenUsed;
+
     private bool playerNear = false;
 
     private void Awake()
     {
-        lightObject.SetActive(false);
+        lightObject.SetActive(startOn);
         interactionPanel.SetActive(false);
     }
 
     private void Update()
     {
-        if (playerNear && Keyboard.current.eKey.wasPressedThisFrame)
+        if (Time.timeScale == 0f) return;
+
+        if (playerNear && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
         {
             lightObject.SetActive(!lightObject.activeSelf);
 
-            audioSource.Play();
+            hasBeenUsed = true;
+            if (audioSource != null) audioSource.Play();
+        }
+
+        // A switch used earlier in the morning still counts when its objective comes up.
+        if (hasBeenUsed && switchMission != null && MissionManager.Instance != null &&
+            MissionManager.Instance.GetCurrentMission() == switchMission)
+        {
+            hasBeenUsed = false;
+            MissionManager.Instance.AddProgress(switchMission.targetID);
         }
     }
 

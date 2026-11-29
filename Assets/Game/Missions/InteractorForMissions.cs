@@ -92,6 +92,8 @@ public class InteractorForMissions : MonoBehaviour
 
     private bool interacting;
     private bool interacted;
+    private bool promptVisible;
+    [SerializeField] private bool keepObjectAfterCompletion;
 
     private Coroutine interactionCoroutine;
     private Coroutine fadeCoroutine;
@@ -124,6 +126,7 @@ public class InteractorForMissions : MonoBehaviour
 
         interacting = false;
         interacted = false;
+        promptVisible = false;
 
         playerColliders.Clear();
 
@@ -288,7 +291,7 @@ public class InteractorForMissions : MonoBehaviour
         if (mission == null)
             return;
 
-        if (interacted)
+        if (interacted || Time.timeScale == 0f)
             return;
 
         /*
@@ -620,6 +623,9 @@ public class InteractorForMissions : MonoBehaviour
 
     private void ShowInteractionUI()
     {
+        if (promptVisible) return;
+        promptVisible = true;
+
         if (interactionPanel == null)
             return;
 
@@ -649,6 +655,9 @@ public class InteractorForMissions : MonoBehaviour
 
     private void HideInteractionUI()
     {
+        if (!promptVisible) return;
+        promptVisible = false;
+
         if (interactionPanel == null)
             return;
 
@@ -833,6 +842,16 @@ public class InteractorForMissions : MonoBehaviour
             );
 
             interactionCoroutine = null;
+        }
+
+        if (keepObjectAfterCompletion)
+        {
+            if (fadeCoroutine != null) StopCoroutine(fadeCoroutine);
+            promptVisible = false;
+            if (interactionCanvasGroup != null) interactionCanvasGroup.alpha = 0f;
+            if (interactionPanel != null) interactionPanel.SetActive(false);
+            HideProgressUI();
+            return;
         }
 
         StartCoroutine(

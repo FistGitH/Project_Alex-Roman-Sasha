@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+[DefaultExecutionOrder(-100)]
 public class MissionManager : MonoBehaviour
 {
     public static MissionManager Instance;
@@ -25,6 +26,8 @@ public class MissionManager : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
+            if (!Instance.HasMission() && Instance.firstMission == firstMission)
+                Instance.StartMission(firstMission);
             Destroy(gameObject);
             return;
         }

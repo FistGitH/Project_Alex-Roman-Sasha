@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: CoastalDayNight
+  m_Shader: {fileID: 4800000, guid: d622fb2bb8e9483ea321ff8a8e654b23, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CloudMap:
+        m_Texture: {fileID: 2800000, guid: 230715938591410daede419375867195, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _CumulusMap:
+        m_Texture: {fileID: 2800000, guid: 342340eec51a412b9b2a77b9b0ca0e7c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _StartHour: 15
+    - _CycleMinutes: 48
+    - _Animate: 1
+    - _CloudCover: 0.52
+    - _MoonAge: 10
+    - _WeatherVariation: 0.85
+    - _WeatherMinutes: 2
+    - _Wind: 1
+    - _Exposure: 1
+    - _Azimuth: 0
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

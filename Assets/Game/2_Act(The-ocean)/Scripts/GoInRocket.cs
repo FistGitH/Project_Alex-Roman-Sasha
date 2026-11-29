@@ -70,7 +70,7 @@ public class GoInRocket : MonoBehaviour
 
     public void LoadScene()
     {
-        const string sceneName = "SeaDiving_Scene";
+        const string sceneName = "RocketLaunching_Scene";
         const float fadeDuration = 1f;
 
         if (!Application.CanStreamedLevelBeLoaded(sceneName))
