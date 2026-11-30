@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 public sealed class GoodEndingRocket : MonoBehaviour
 {
+    public static bool DockedAfterPurge { get; set; }
     [SerializeField] private Transform rocket;
     [SerializeField] private Camera shotCamera;
     [SerializeField] private Material particleMaterial;
@@ -29,6 +30,14 @@ public sealed class GoodEndingRocket : MonoBehaviour
         Vector3 travel = rocket.up * flightDistance;
         Vector3 start = rocket.position;
         float radius = Mathf.Max(1f, bounds.extents.magnitude);
+        if (DockedAfterPurge)
+        {
+            DockedAfterPurge = false;
+            FrameShot(bounds.center, radius, 0f);
+            yield return new WaitForSecondsRealtime(4f);
+            yield return FadeAndLoadLobby();
+            yield break;
+        }
         FrameShot(bounds.center + travel * 0.5f, radius, travel.magnitude);
 
         for (float elapsed = 0f; elapsed < flightDuration; elapsed += Time.deltaTime)

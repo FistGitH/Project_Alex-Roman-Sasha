@@ -1,0 +1,102 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public sealed class ShipBossCall : MonoBehaviour
+{
+    [SerializeField] private Texture2D handset;
+    [SerializeField] private AudioClip ringtone;
+    [SerializeField] private AudioClip transmission;
+
+    private enum Phase { Waiting, Ringing, Talking, Disconnected, Finished }
+    private Phase phase;
+    public bool Completed => phase == Phase.Finished;
+    private AudioSource phone;
+    private float elapsed;
+    private GUIStyle heading;
+    private GUIStyle body;
+
+    private void Awake()
+    {
+        phone = gameObject.AddComponent<AudioSource>();
+        phone.playOnAwake = false;
+        phone.spatialBlend = 0f;
+        phone.priority = 16;
+    }
+
+    private void Update()
+    {
+        if (Time.timeScale == 0f || AudioListener.pause)
+            return;
+
+        elapsed += Time.deltaTime;
+        switch (phase)
+        {
+            case Phase.Waiting when elapsed >= 2f:
+                phase = Phase.Ringing;
+                phone.clip = ringtone;
+                phone.volume = 0.55f;
+                phone.loop = true;
+                phone.Play();
+                break;
+            case Phase.Ringing when Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame:
+                phase = Phase.Talking;
+                phone.Stop();
+                phone.loop = false;
+                phone.clip = transmission;
+                phone.volume = 0.92f;
+                phone.Play();
+                break;
+            case Phase.Talking when !phone.isPlaying:
+                phase = Phase.Disconnected;
+                elapsed = 0f;
+                break;
+            case Phase.Disconnected when elapsed >= 2.2f:
+                phase = Phase.Finished;
+                enabled = false;
+                break;
+        }
+    }
+
+    // Cue times follow the edited voice track, including the pause before "probably".
+    private static string Subtitle(float seconds)
+    {
+        if (seconds < 2.144f) return "What the hell are you doing in SPACE?!";
+        if (seconds < 4.582f) return "All right. Forget it.";
+        if (seconds < 6.955f) return "We got you a line to the people at NASA.";
+        if (seconds < 10.516f) return "Relax. They will tell you what to do.";
+        return "Uh... probably.";
+    }
+
+    private void OnGUI()
+    {
+        if (phase == Phase.Waiting || phase == Phase.Finished) return;
+        if (heading == null)
+        {
+            heading = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold };
+            heading.normal.textColor = new Color(0.55f, 0.91f, 0.82f);
+            body = new GUIStyle(GUI.skin.label) { fontSize = 24, wordWrap = true };
+            body.normal.textColor = Color.white;
+        }
+
+        float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+        Matrix4x4 matrix = GUI.matrix;
+        Color color = GUI.color;
+        GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
+        float width = Screen.width / scale;
+        float height = Screen.height / scale;
+        bool incoming = phase == Phase.Ringing;
+        Rect panel = incoming ? new Rect(width - 324, 38, 290, 86)
+                              : new Rect((width - 720) / 2, height - 186, 720, 94);
+        GUI.color = new Color(0.025f, 0.042f, 0.051f, 0.94f);
+        GUI.DrawTexture(panel, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        GUI.DrawTexture(new Rect(panel.x + 16, panel.y + 22, 42, 42), handset, ScaleMode.ScaleToFit);
+        GUI.Label(new Rect(panel.x + 76, panel.y + 8, panel.width - 84, 25),
+            incoming ? "INCOMING CALL  /  BOSS" : "BOSS  /  COMMS", heading);
+        string message = incoming ? "[E]  Answer" :
+            phase == Phase.Disconnected ? "Connection lost." : Subtitle(phone.time);
+        GUI.Label(new Rect(panel.x + 76, panel.y + 34, panel.width - 90, 56), message, body);
+        GUI.matrix = matrix;
+        GUI.color = color;
+    }
+}

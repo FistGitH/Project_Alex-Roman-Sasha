@@ -4149,6 +4149,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 6535361169964570592, guid: fadaae9c455516b4e9036229826b278e, type: 3}
+      propertyPath: player
+      value:
+      objectReference: {fileID: 2083420848}
     - target: {fileID: 6595444352350660428, guid: fadaae9c455516b4e9036229826b278e, type: 3}
       propertyPath: m_Name
       value: Canvas (1)
@@ -4580,6 +4584,8 @@ GameObject:
   m_Component:
   - component: {fileID: 600000000002}
   - component: {fileID: 773000000055}
+  - component: {fileID: 831000000001}
+  - component: {fileID: 831000000002}
   m_Layer: 0
   m_Name: KOVCHEG-13 | COMPLETE LOCATION
   m_TagString: Untagged
@@ -892744,7 +892750,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &600000048608
 Transform:
   m_ObjectHideFlags: 0
@@ -892853,7 +892859,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &600000048613
 Transform:
   m_ObjectHideFlags: 0
@@ -892962,7 +892968,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &600000048618
 Transform:
   m_ObjectHideFlags: 0
@@ -893102,7 +893108,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &600000048629
 Transform:
   m_ObjectHideFlags: 0
@@ -893211,7 +893217,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &600000048634
 Transform:
   m_ObjectHideFlags: 0
@@ -893320,7 +893326,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &600000048639
 Transform:
   m_ObjectHideFlags: 0
@@ -893460,7 +893466,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &600000048650
 Transform:
   m_ObjectHideFlags: 0
@@ -893569,7 +893575,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &600000048655
 Transform:
   m_ObjectHideFlags: 0
@@ -893678,7 +893684,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &600000048660
 Transform:
   m_ObjectHideFlags: 0
@@ -1038326,7 +1038332,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Hull - MONITORSCREEN
-  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Shader: {fileID: 4800000, guid: bda7b61c430a4e5ba97157f074cfe814, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
@@ -1088914,6 +1088920,49 @@ MonoBehaviour:
   m_LightCookieSize: {x: 1, y: 1}
   m_LightCookieOffset: {x: 0, y: 0}
   m_SoftShadowQuality: 0
+--- !u!114 &831000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2a8a25a65674ae69b3df3fe448e168b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  handset: {fileID: 2800000, guid: 35d3920f90a04aaca5f6df8fab308d4d, type: 3}
+  ringtone: {fileID: 8300000, guid: 0bc3cbee5ca74d2987b21690ce0a3f02, type: 3}
+  transmission: {fileID: 8300000, guid: e7d161574d5442e4a9f02e707c027056, type: 3}
+--- !u!114 &831000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b66d8be115e1d0e4cb412f5c8bde8309, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  player: {fileID: 2083420851}
+  boss: {fileID: 831000000001}
+  ventNetwork: {fileID: 600000000010}
+  legacyLights: {fileID: 600000000012}
+  poweredLights: {fileID: 187521626}
+  lockerPrefab: {fileID: 6720274016922180170, guid: b71797b89559dba40a898c4c94df2df9, type: 3}
+  torchPrefab: {fileID: 100000, guid: b694b8ec5c41f6247843a2b67222fda6, type: 3}
+  controlPrefab: {fileID: 1045407916601044, guid: 19d64affea15e9c42ba062e27688e895, type: 3}
+  motorPrefab: {fileID: 1224196914849052511, guid: acf59e8c76bc07849b839d15d8b57d5c, type: 3}
+  tablePrefab: {fileID: 2231658772713932041, guid: 2441fd2cb3b5a7c43bab08d72dd45e87, type: 3}
+  barrelPrefab: {fileID: 1000012087368230, guid: a22c0c7e17126fa4f89534dc98bcac8f, type: 3}
+  metal: {fileID: 773000000002}
+  glass: {fileID: 720999999999}
+  gearIcons: {fileID: 2800000, guid: 438423f2c3b6434ca0db919df233a621, type: 3}
+  nasaVoice: {fileID: 8300000, guid: e0b1c4dddb7184a42822abb702520eac, type: 3}
+  ring: {fileID: 8300000, guid: 0bc3cbee5ca74d2987b21690ce0a3f02, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
