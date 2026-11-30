@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: generator_tile
   m_EditorClassIdentifier: Assembly-CSharp::itemdata
   name: generator_tile
-  pic: {fileID: 21300000, guid: 533cfe247fcaffb429a10aa812b8c389, type: 3}
+  pic: {fileID: 21300000, guid: 483ef02bcb2729f4e81d8e9985844ec0, type: 3}

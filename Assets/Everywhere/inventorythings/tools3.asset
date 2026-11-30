@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: tools3
   m_EditorClassIdentifier: Assembly-CSharp::itemdata
   name: tools
-  pic: {fileID: 21300000, guid: 89f6c2e5c02733241bb71951f84cb01d, type: 3}
+  pic: {fileID: 21300000, guid: 3b2943ff7f13dcd44a3682da9d48944a, type: 3}
