@@ -65,9 +65,9 @@ public sealed partial class ShipChapter
     IEnumerator Failure()
     {
         busy=true;beat=Beat.Failure;Vector3 returnTo=player.transform.position;LockPlayer();
-        Frame(new Vector3(48.5f,1.58f,.9f),new Vector3(48,1,-1.6f));effects.PlayOneShot(hum);
-        yield return Knocks();
         var gen=rotor.parent;
+        Frame(gen.position+new Vector3(-2,1.58f,2.7f),gen.position+Vector3.up);effects.PlayOneShot(hum);
+        yield return Knocks();
         stalker.Show(gen.position+new Vector3(-1.5f,0,-.85f),4);
         stalker.transform.forward=Vector3.forward;
         stalker.Adult.Play("roar",false);
@@ -92,7 +92,7 @@ public sealed partial class ShipChapter
         }
         DarkenShip();
         // A loose hatch bangs; show the creature investigating the noise before the hunt starts.
-        Vector3 from=stalker.transform.position,to=new Vector3(50.3f,0,-2.4f);
+        Vector3 from=stalker.transform.position,to=gen.position+new Vector3(-4,0,1.5f);
         AudioSource.PlayClipAtPoint(knock,to,.9f);
         stalker.transform.forward=(to-from).normalized;
         for(float t=0;t<1;t+=Time.deltaTime/1.1f){stalker.transform.position=Vector3.Lerp(from,to,t);yield return null;}
@@ -154,7 +154,7 @@ public sealed partial class ShipChapter
             dialog="NORMAL LAUNCH  /  HARNESS LOCKED";yield return new WaitForSeconds(1.3f);
             dialog=null;
             yield return AttackView(true);
-            dialog="Crew signal lost.  ·  Automatic launch continues.";
+            dialog="Crew signal lost.  Â·  Automatic launch continues.";
         }
         yield return new WaitForSeconds(3);
         GoodEndingRocket.DockedAfterPurge=sacrifice;

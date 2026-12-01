@@ -12,8 +12,8 @@ public sealed class ShipStalker : MonoBehaviour
     readonly Queue<int> frontier=new Queue<int>();
     readonly Stack<int> route=new Stack<int>();
     readonly List<Bounds> ducts=new List<Bounds>();
-    readonly List<Transform> legs=new List<Transform>();
-    readonly List<Quaternion> rest=new List<Quaternion>();
+    bool windingUp;
+    float impactAt;
     readonly Vector3[] patrol={ new Vector3(48,0,0), new Vector3(48,0,-36), new Vector3(16,0,-36),
         new Vector3(-16,0,-36), new Vector3(-48,0,-36), new Vector3(-80,0,-36),new Vector3(-112,0,-36) };
     Transform model;
@@ -22,12 +22,12 @@ public sealed class ShipStalker : MonoBehaviour
     int stage;
     float attackUntil, restUntil;
     bool lastRestSleeping;
-    public void StopHunt(){Hunting=false; route.Clear();}
+    public void StopHunt(){Hunting=false; windingUp=false; route.Clear();}
     public void Strike(bool lethal)
     {
         attackUntil=Time.time+(lethal?1.3f:.8f);
         Adult.LookAround(0);
-        Adult.Play(lethal?"powerfull_attack":"attack",false);
+        if(lethal || !Hunting) Adult.Play(lethal?"powerfull_attack":"attack",false);
     }
     Movement player;
     public bool Hunting {get; private set;}
@@ -55,21 +55,13 @@ public sealed class ShipStalker : MonoBehaviour
         height=top-bottom+1;
         walk=new bool[Width*height];
         previous=new int[walk.Length];
-        model=art.Group("Specimen",Vector3.zero,transform);
-        art.Oval(model,"Thorax",new Vector3(0,.75f,0),new Vector3(.67f,.68f,1.25f),art.hide);
-        art.Oval(model,"Head",new Vector3(0,.81f,.72f),new Vector3(.47f,.37f,.56f),art.rubber);
-        for(int side=-1;side<=1;side+=2)
+        model=art.Group("Black seepage",Vector3.zero,transform);
+        art.Oval(model,"Pool",new Vector3(0,.045f,0),new Vector3(.87f,.1f,1.42f),art.slime);
+        for(int i=0;i<6;i++)
         {
-            art.Oval(model,"Eye",new Vector3(side*.13f,.89f,.945f),Vector3.one*.07f,art.amber);
-            art.Rod(model,"Mandible",new Vector3(side*.15f,.74f,.9f),new Vector3(side*.08f,.58f,1.09f),.065f,art.ivory);
-            for(int j=0;j<3;j++)
-            {
-                var joint=art.Group("Joint",new Vector3(side*.20f,.71f,(j-1)*.4f),model);
-                Vector3 knee=new Vector3(side*.31f,.08f,(j-1)*.13f);
-                art.Rod(joint,"Femur",Vector3.zero,knee,.11f,art.hide);
-                art.Rod(joint,"Tibia",knee,new Vector3(side*.53f,-.66f,(j-1)*.25f),.07f,art.rubber);
-                legs.Add(joint); rest.Add(joint.localRotation);
-            }
+            float angle=i*2.4f;
+            art.Oval(model,"Droplet",new Vector3(.38f*Mathf.Cos(angle),.035f,.64f*Mathf.Sin(angle)),
+                new Vector3(.22f+i*.027f,.08f,.32f),art.slime);
         }
         predator=ShipCreature.Create(transform,"Four Legged Predator",false);
         deer=ShipCreature.Create(transform,"deer_monster_sketchfab_03",true);
@@ -80,7 +72,7 @@ public sealed class ShipStalker : MonoBehaviour
     {
         stage=value;
         model.gameObject.SetActive(stage<4);
-        model.localScale=Vector3.one*(stage==1?.2f:stage==2?.34f:.67f);
+        model.localScale=Vector3.one*(stage==1?.55f:stage==2?.82f:1.15f);
         predator.gameObject.SetActive(stage==4);
         deer.gameObject.SetActive(stage==5);
         if(stage==4) predator.Play("idle");
@@ -164,7 +156,11 @@ public sealed class ShipStalker : MonoBehaviour
     {
         if(!model||stage==0||Time.deltaTime<=0)return;
         clock+=Time.deltaTime*(Hunting?8:5);
-        if(stage<4) for(int i=0;i<legs.Count;i++)legs[i].localRotation=rest[i]*Quaternion.Euler(0,Mathf.Sin(clock+i*Mathf.PI*.75f)*14,0);
+        if(stage<4)
+        {
+            float size=stage==1?.55f:stage==2?.82f:1.15f;
+            model.localScale=new Vector3(size*(1+.05f*Mathf.Sin(clock)),size,size*(1-.05f*Mathf.Sin(clock)));
+        }
         if(!Hunting||!GridReady||Time.time<attackUntil)return;
         Vector3 p=player.transform.position,eye=transform.position+Vector3.up*.88f;
         if(InDuct(transform.position))eye.y=transform.position.y+.45f;
@@ -172,6 +168,23 @@ public sealed class ShipStalker : MonoBehaviour
         bool protectedPlayer=Hidden || (stage==5 && InDuct(p));
         bool sight=!protectedPlayer && distance<13 &&
             (!Physics.Linecast(eye,p+Vector3.up*.78f,out var hit,~0,QueryTriggerInteraction.Ignore)||hit.collider.attachedRigidbody==player.GetComponent<Rigidbody>());
+        Vector3 target=p+Vector3.up*(InDuct(p)?.4f:.8f);
+        bool inReach=sight && distance<2.1f && Vector3.Distance(predator.Face,target)<2.4f &&
+            (!Physics.Linecast(predator.Face,target,out var obstruction,~0,QueryTriggerInteraction.Ignore)
+             || obstruction.collider.transform.IsChildOf(player.transform));
+        if(windingUp)
+        {
+            if(Time.time<impactAt)return;
+            windingUp=false;
+            if(inReach) OnHit?.Invoke();
+            return;
+        }
+        if(inReach && Time.time>=nextHit)
+        {
+            windingUp=true;impactAt=Time.time+.45f;nextHit=Time.time+2.2f;
+            predator.Play("attack",false);
+            return;
+        }
         float speed=Vector3.Distance(p,lastPlayer)/Mathf.Max(Time.deltaTime,.001f);lastPlayer=p;
         if(!protectedPlayer&&(sight||(speed>4.2f&&distance<20))) {interest=p;memory=Time.time+4;attraction=true;}
         if(attraction)restUntil=0;
@@ -207,6 +220,5 @@ public sealed class ShipStalker : MonoBehaviour
                     transform.position=Vector3.MoveTowards(transform.position,next,step);}
             }
         }
-        if(sight&&distance<1.75f&&Time.time>=nextHit){nextHit=Time.time+2.2f;OnHit?.Invoke();}
     }
 }

@@ -5,7 +5,7 @@ using UnityEngine;
 public sealed class ShipStorySet
 {
     public readonly Transform root;
-    public readonly Material steel, rubber, ivory, amber, red, green, darkGlass, hide;
+    public readonly Material steel, rubber, ivory, amber, red, green, darkGlass, slime;
     readonly Material source;
     readonly List<Material> owned = new List<Material>();
     public ShipStorySet(Transform owner, Material metal, Material glass)
@@ -18,7 +18,8 @@ public sealed class ShipStorySet
         amber = Finish("Safety yellow", new Color(1f,.64f,.11f), .25f);
         red = Finish("Fault", new Color(.95f,.12f,.055f), .6f);
         green = Finish("Ready", new Color(.20f,.90f,.57f), .8f);
-        hide = Finish("Carapace", new Color(.18f,.12f,.105f));
+        slime = Finish("Black seepage", new Color(.035f,.028f,.044f));
+        slime.SetFloat("_Smoothness",.94f);
         darkGlass = glass;
     }
     Material Finish(string label, Color color, float emission = 0)
@@ -83,7 +84,7 @@ public sealed class ShipStorySet
         Box(hatch,"Kick plate",new Vector3(0,.27f,0),new Vector3(2.25f,.54f,.16f),steel);
         return t;
     }
-    public Transform FitModel(Transform parent, GameObject prefab, Vector3 dimensions, Vector3 foot)
+    public Transform FitModel(Transform parent, GameObject prefab, Vector3 dimensions, Vector3 foot, bool uniform=false)
     {
         var model = Group(prefab.name, Vector3.zero, parent);
         var skin = Object.Instantiate(prefab,model).transform;
@@ -91,7 +92,8 @@ public sealed class ShipStorySet
         var meshes = model.GetComponentsInChildren<Renderer>();
         var bounds = meshes[0].bounds;
         foreach(var mesh in meshes) bounds.Encapsulate(mesh.bounds);
-        model.localScale = Vector3.Scale(model.localScale,new Vector3(dimensions.x/bounds.size.x,
+        if(uniform) model.localScale=Vector3.one*(Mathf.Max(dimensions.x,dimensions.y,dimensions.z)/Mathf.Max(bounds.size.x,bounds.size.y,bounds.size.z));
+        else model.localScale = Vector3.Scale(model.localScale,new Vector3(dimensions.x/bounds.size.x,
             dimensions.y/bounds.size.y, dimensions.z/bounds.size.z));
         bounds = meshes[0].bounds;
         foreach(var mesh in meshes) bounds.Encapsulate(mesh.bounds);

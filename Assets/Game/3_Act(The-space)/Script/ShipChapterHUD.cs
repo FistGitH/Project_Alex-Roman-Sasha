@@ -9,7 +9,7 @@ public sealed partial class ShipChapter
         case Beat.Parts:return !Has(Gear.Wire)?"Cargo Bay: find a cable spool.":!Has(Gear.Clips)?"Workshop: take the terminal clamps.":"Assemble the jumper at the workshop bench.";
         case Beat.Install:return "Fit the power jumper at the port airlock.";
         case Beat.Pressure:return "Crouch through the Showers duct to Hydroponics. Open the valve.";
-        case Beat.Test:return "Run the launch test in Power Control.";
+        case Beat.Test:return "Run the launch test in the engine room beyond Power Control.";
         case Beat.Recover:return "Return to the airlock and recover the jumper.";
         case Beat.Components:return !Has(Gear.Plate)?"Laboratory: recover a contact plate.":!Has(Gear.Case)?"Workshop salvage table: find the insulator case.":"Assemble the contact block at the bench.";
         case Beat.Arm:return "Reconnect the jumper and block to the emergency bus at the airlock.";
@@ -19,10 +19,10 @@ public sealed partial class ShipChapter
     Vector3 Goal()
     {
         switch(beat){
-        case Beat.Parts:return !Has(Gear.Wire)?new Vector3(15,1,-32):!Has(Gear.Clips)?new Vector3(51,1,-40):new Vector3(45,1,-32);
+        case Beat.Parts:return !Has(Gear.Wire)?ItemGoal(Gear.Wire):!Has(Gear.Clips)?ItemGoal(Gear.Clips):benchPosition;
         case Beat.Pressure:if(!seenValve&&Vector3.Distance(player.transform.position,new Vector3(16,0,70))<4)seenValve=true;
             return seenValve?valve.position:new Vector3(16,1,70);
-        case Beat.Components:return !Has(Gear.Plate)?new Vector3(-16,1,-38.5f):!Has(Gear.Case)?new Vector3(51,1,-32):new Vector3(45,1,-32);
+        case Beat.Components:return !Has(Gear.Plate)?ItemGoal(Gear.Plate):!Has(Gear.Case)?ItemGoal(Gear.Case):benchPosition;
         case Beat.Test:return reactorPanel.position;
         case Beat.Arm:return secondary.position;
         default:return airPanel.position;}

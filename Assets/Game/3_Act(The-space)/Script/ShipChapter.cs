@@ -388,7 +388,7 @@ public sealed partial class ShipChapter : MonoBehaviour
         battery=blackoutSave.charge;torch.enabled=blackoutSave.lightOn;
         while(!stalker.GridReady)yield return null;
         UnlockPlayer(blackoutSave.position);bag.enabled=true;
-        stalker.Hunt(new Vector3(50,0,-2.4f));busy=false;
+        stalker.Hunt(rotor.parent.position+new Vector3(-4,0,1.5f));busy=false;
         Say("Checkpoint restored. Recover the jumper from the airlock.",5);
     }
 

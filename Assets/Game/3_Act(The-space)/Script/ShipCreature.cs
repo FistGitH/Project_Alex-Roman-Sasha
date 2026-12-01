@@ -32,13 +32,28 @@ public sealed class ShipCreature : MonoBehaviour
             if(forward.sqrMagnitude>.000001f)
                 mount.Rotate(Vector3.up,Vector3.SignedAngle(forward,Vector3.forward,Vector3.up),Space.World);
         }
-        var meshes = model.GetComponentsInChildren<Renderer>();
-        var bounds = meshes[0].bounds;
-        foreach(var mesh in meshes) bounds.Encapsulate(mesh.bounds);
-        float size = deer ? 2.2f/bounds.size.y : 1.8f/Mathf.Max(bounds.size.x,bounds.size.z);
-        mount.localScale = Vector3.one*size;
-        var feet = new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
-        mount.position -= (feet-parent.position)*size;
+        model.transform.localScale = Vector3.one * (deer ? .3f : 1f);
+        foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+            skin.updateWhenOffscreen = true;
+        // The deer's authored rig is ten times the deck unit at the requested prefab scale.
+        // Convert units on the mount so the imported transform and all its clips keep 0.3.
+        if(deer)
+        {
+            mount.localScale=Vector3.one*.1f;
+            var skins=model.GetComponentsInChildren<SkinnedMeshRenderer>();
+            var bounds=skins[0].bounds;
+            foreach(var skin in skins)bounds.Encapsulate(skin.bounds);
+            mount.position+=parent.position-new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
+        }
+        // The predator is authored with its origin on the deck between its feet.
+        var rim = new GameObject("Creature silhouette").transform;
+        rim.SetParent(parent,false);
+        rim.localPosition = new Vector3(.65f,1.85f,1f);
+        rim.SetParent(mount,true);
+        var lamp = rim.gameObject.AddComponent<Light>();
+        lamp.range = deer ? 5 : 3.8f;
+        lamp.intensity = 1.4f;
+        lamp.color = new Color(.70f,.77f,.87f);
         if(!creature.head) creature.head = mount;
         creature.restHead = creature.head.localRotation;
         if(creature.jaw) creature.restJaw = creature.jaw.localRotation;
