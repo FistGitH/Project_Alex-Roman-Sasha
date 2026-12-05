@@ -17,6 +17,7 @@ public class inventory : MonoBehaviour
     [SerializeField] private Vector3 dispos;
     private int curfreeinx = 0;
     private int cci = 0;
+    public item SelectedItem => inv!=null && cci<inv.Length ? inv[cci] : null;
 
     private void Awake()
     {
@@ -35,9 +36,9 @@ public class inventory : MonoBehaviour
     public void it_add(item i)
     {
         findfreeindex();
-        if (checkfreeindex())
+        int a = ininv(i);
+        if (checkfreeindex() || a>=0)
         {
-            int a = ininv(i);
             if (a != -1)
             {
                 inv[a].amount += i.amount;
@@ -167,7 +168,7 @@ public class inventory : MonoBehaviour
 
     private void chooseindex()
     {
-        for(int i = 0; i < nums.Count; i++)
+        for(int i = 0; i < nums.Count && i < inv.Length; i++)
         {
             if (nums[i].action.IsPressed())
             {

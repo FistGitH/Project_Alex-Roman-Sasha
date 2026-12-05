@@ -148,6 +148,7 @@ public sealed partial class ShipChapter
             foreach(var renderer in station.GetComponentsInChildren<Renderer>())b.Encapsulate(renderer.bounds);
             box.center=station.InverseTransformPoint(b.center);
             box.size=b.size;
+            DressStation(station,fitting.room,fitting.onCounter?shelfHeight:b.max.y-foot.y);
         }
     }
     MeshCollider MakeTable(string label,float x,float z)
@@ -233,6 +234,8 @@ public sealed partial class ShipChapter
         var t=art.Group(type.ToString(),position);
         switch(type)
         {
+            case Gear.Bandage:
+                Prop(t,medicalModel,"Bandage",bandageMap,.17f,Vector3.zero);break;
             case Gear.Wire: case Gear.Jumper:
                 for(int i=0;i<8;i++){
                     float a=i*Mathf.PI/4,b=(i+1)*Mathf.PI/4;

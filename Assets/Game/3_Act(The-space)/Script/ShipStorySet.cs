@@ -7,6 +7,7 @@ public sealed class ShipStorySet
     public readonly Transform root;
     public readonly Material steel, rubber, ivory, amber, red, green, darkGlass, slime;
     readonly Material source;
+    readonly List<Mesh> ownedMeshes=new List<Mesh>();
     readonly List<Material> owned = new List<Material>();
     public ShipStorySet(Transform owner, Material metal, Material glass)
     {
@@ -31,7 +32,7 @@ public sealed class ShipStorySet
         owned.Add(m);
         return m;
     }
-    public void Dispose() { foreach (var m in owned) Object.Destroy(m); }
+    public void Dispose() { foreach (var m in owned) Object.Destroy(m); foreach(var mesh in ownedMeshes)Object.Destroy(mesh); }
     public Transform Group(string label, Vector3 position, Transform parent = null)
     {
         var t = new GameObject(label).transform;
@@ -110,10 +111,38 @@ public sealed class ShipStorySet
         box.center=Vector3.up*1.13f;
         return t;
     }
+    void OpenRim(Transform drum)
+    {
+        var filter=drum.GetComponentInChildren<MeshFilter>();
+        if(!filter || !filter.sharedMesh.isReadable)return;
+        var mesh=Object.Instantiate(filter.sharedMesh);
+        var vertices=mesh.vertices;
+        var local=new Vector3[vertices.Length];
+        for(int i=0;i<local.Length;i++)local[i]=drum.InverseTransformPoint(filter.transform.TransformPoint(vertices[i]));
+        for(int sub=0;sub<mesh.subMeshCount;sub++)
+        {
+            var indices=mesh.GetTriangles(sub);
+            var shell=new List<int>(indices.Length);
+            for(int i=0;i<indices.Length;i+=3)
+            {
+                var a=local[indices[i]];var b=local[indices[i+1]];var c=local[indices[i+2]];
+                if(Mathf.Min(a.y,b.y,c.y)>1.39f && Mathf.Abs(Vector3.Cross(b-a,c-a).normalized.y)>.65f)continue;
+                shell.Add(indices[i]);shell.Add(indices[i+1]);shell.Add(indices[i+2]);
+                // Inner face of the steel wall is visible from cover.
+                shell.Add(indices[i+2]);shell.Add(indices[i+1]);shell.Add(indices[i]);
+            }
+            mesh.SetTriangles(shell,sub,false);
+        }
+        filter.sharedMesh=mesh;ownedMeshes.Add(mesh);
+    }
     public Transform Barrel(Vector3 pos, GameObject prefab)
     {
         var t=Group("Salvage drum",pos);
         FitModel(t,prefab,new Vector3(1.48f,1.52f,1.48f),Vector3.zero);
+        OpenRim(t);
+        var hinge=Group("Lid hinge",new Vector3(0,1.51f,-.64f),t);
+        Part(hinge,"Pressed steel lid",PrimitiveType.Cylinder,new Vector3(0,.015f,.64f),new Vector3(1.40f,.025f,1.40f),steel);
+        Rod(hinge,"Pull handle",new Vector3(-.10f,.075f,1.13f),new Vector3(.10f,.075f,1.13f),.034f,rubber);
         var body=t.gameObject.AddComponent<CapsuleCollider>();
         body.radius=.71f; body.height=1.52f; body.center=Vector3.up*.76f;
         return t;

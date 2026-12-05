@@ -84,6 +84,7 @@ public sealed partial class ShipChapter
         if(!artReady||beat==Beat.Boss)return;
         var old=GUI.matrix;float s=HudScale;
         GUI.matrix=Matrix4x4.Scale(new Vector3(s,s,1));float w=Screen.width/s,h=Screen.height/s;
+        DrawInjury(w,h);
         if(!busy&&!hidden){var d=Goal()-player.transform.position;
             float a=Vector3.SignedAngle(Vector3.ProjectOnPlane(eyes.transform.forward,Vector3.up),Vector3.ProjectOnPlane(d,Vector3.up),Vector3.up);
             GUI.Box(new Rect(16,16,560,52),Objective()+(showBearing?"\n"+Mathf.RoundToInt(d.magnitude)+" m   ·   "+(Mathf.Abs(a)<18?"ahead":Mathf.Abs(a)>150?"behind":a<0?"left":"right")+"    [Tab]":""));

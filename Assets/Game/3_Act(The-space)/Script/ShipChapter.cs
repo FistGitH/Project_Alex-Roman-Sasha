@@ -15,7 +15,7 @@ public sealed partial class ShipChapter : MonoBehaviour
     [SerializeField] AudioClip nasaVoice, ring;
     enum Beat { Boss, Inspect, Nasa, Parts, Install, Pressure, Test, Failure, Recover, Components, Arm, Board, Ending }
     enum Use { Panel, Workbench, Valve, Test, Emergency, Release, Board, Hide, Pickup, Note }
-    enum Gear { Wire, Clips, Jumper, Plate, Case, Block, Torch, Cell }
+    enum Gear { Wire, Clips, Jumper, Plate, Case, Block, Torch, Cell, Bandage }
     sealed class Target
     {
         public Use use; public Transform t; public Vector3 local; public string label; public item pickup;
@@ -25,7 +25,7 @@ public sealed partial class ShipChapter : MonoBehaviour
     readonly List<Target> points=new List<Target>();
     readonly Dictionary<Gear,itemdata> catalog=new Dictionary<Gear,itemdata>();
     readonly List<Object> assets=new List<Object>();
-    readonly string[] names={"Cable spool","Terminal clamps","Power jumper","Contact plate","Insulator case","Contact block","Flashlight","Battery"};
+    readonly string[] names={"Cable spool","Terminal clamps","Power jumper","Contact plate","Insulator case","Contact block","Flashlight","Battery","Bandage"};
     ShipStorySet art;
     ShipStalker stalker;
     inventory bag;
@@ -62,7 +62,13 @@ public sealed partial class ShipChapter : MonoBehaviour
         {
             var data=ScriptableObject.CreateInstance<itemdata>();
             data.name=names[i];
-            data.pic=Sprite.Create(gearIcons,new Rect(i*64,0,64,64),new Vector2(.5f,.5f));
+            if((Gear)i==Gear.Bandage){
+                var tex=new Texture2D(32,32);var pixels=new Color[1024];
+                for(int y=5;y<27;y++)for(int x=3;x<29;x++)
+                    pixels[y*32+x]=(x>=13 && x<=18 || y>=13 && y<=18)?new Color(.72f,.09f,.07f):Color.white;
+                tex.SetPixels(pixels);tex.Apply();assets.Add(tex);
+                data.pic=Sprite.Create(tex,new Rect(0,0,32,32),Vector2.one*.5f);
+            }else data.pic=Sprite.Create(gearIcons,new Rect(i*64,0,64,64),new Vector2(.5f,.5f));
             catalog.Add((Gear)i,data);assets.Add(data);assets.Add(data.pic);
         }
         BuildShip();
@@ -75,6 +81,7 @@ public sealed partial class ShipChapter : MonoBehaviour
         radio.playOnAwake=effects.playOnAwake=false;radio.priority=12;
         knock=Sound("Hull knock",.24f,91,.75f);hum=Sound("Load relay",.78f,64,.15f);
         hiss=Sound("Pressure bleed",.75f,420,.95f);
+        bloodTime=-20; InitSurvival();
         nextKnock=Time.time+15;
         if(resumeAfterDeath!=null)
         {
@@ -113,7 +120,7 @@ public sealed partial class ShipChapter : MonoBehaviour
     }
     bool Store(item it)
     {
-        if(System.Array.IndexOf(bag.inv,null)<0){Say("Inventory full. Drop a spare item first.");return false;}
+        if(System.Array.IndexOf(bag.inv,null)<0 && !System.Array.Exists(bag.inv,slot=>slot && slot.data==it.data)){Say("Inventory full. Drop a spare item first.");return false;}
         bag.it_add(it);it.gameObject.SetActive(false);return true;
     }
     void Consume(Gear g)
@@ -132,13 +139,10 @@ public sealed partial class ShipChapter : MonoBehaviour
     void Update()
     {
         if(!artReady || Time.timeScale==0 || Keyboard.current==null)return;
+        SuitUpdate();
         var keys=Keyboard.current;
         if(beat==Beat.Boss){if(boss.Completed)beat=Beat.Inspect;else return;}
         if(keys.tabKey.wasPressedThisFrame)showBearing=!showBearing;
-        if(Has(Gear.Torch)&&keys.fKey.wasPressedThisFrame&&battery>0)torch.enabled=!torch.enabled;
-        if(!Has(Gear.Torch))torch.enabled=false;
-        if(torch.enabled){battery-=Time.deltaTime;if(battery<=0){torch.enabled=false;Say("Flashlight empty. Press R with a spare battery.");}}
-        if(keys.rKey.wasPressedThisFrame&&Has(Gear.Cell)&&Has(Gear.Torch)){Consume(Gear.Cell);battery=150;Say("Fresh battery fitted.");}
         if(busy)return;
         if(hidden){LookFromCover();if(keys.eKey.wasPressedThisFrame)StartCoroutine(MoveThroughCover(shelter,false));return;}
         if(beat==Beat.Nasa){if(keys.eKey.wasPressedThisFrame)StartCoroutine(NasaCall());return;}
@@ -206,10 +210,11 @@ public sealed partial class ShipChapter : MonoBehaviour
     }
     void Interact(Target p)
     {
+        if(p.use!=Use.Hide && p.use!=Use.Pickup)Reach(p.Position,.55f);
         switch(p.use)
         {
             case Use.Pickup:
-                if(Store(p.pickup))Say(p.pickup.data.name+" stowed."+(p.pickup.data==catalog[Gear.Torch]?"  F  ·  Flashlight":""));
+                if(Time.time>=inputLock)StartCoroutine(TakeWithHand(p));
                 break;
             case Use.Hide:
                 StartCoroutine(MoveThroughCover(p,true));
@@ -233,6 +238,27 @@ public sealed partial class ShipChapter : MonoBehaviour
                 else Say("Bring the jumper and the contact block.");
                 break;
             case Use.Board:StartCoroutine(Ending(false));break;
+        }
+    }
+    IEnumerator TakeWithHand(Target target)
+    {
+        inputLock=Time.time+.5f;
+        Reach(target.Position,.5f);
+        yield return new WaitForSeconds(.23f);
+        if(busy || hidden || !target.t || !target.t.gameObject.activeSelf || !target.pickup)yield break;
+        if(!Physics.ComputePenetration(target.pickupRange,target.t.position,target.t.rotation,
+            playerCapsule,player.transform.position,player.transform.rotation,out _,out _))yield break;
+        var home=target.t.position;
+        for(float t=0;t<1;t+=Time.deltaTime/.18f){
+            if(busy || hidden){target.t.position=home;yield break;}
+            if(arms[1]!=null && arms[1].wrist)
+                target.t.position=Vector3.Lerp(home,arms[1].wrist.position,Mathf.SmoothStep(0,1,t));
+            yield return null;
+        }
+        target.t.position=home;
+        if(Store(target.pickup)){
+            effects.PlayOneShot(clothSound,.34f);
+            Say(target.label.Substring(5)+" stowed."+(target.pickup.data==catalog[Gear.Torch]?" Select slot, then LMB.":""));
         }
     }
     void LockPlayer()
@@ -283,15 +309,32 @@ public sealed partial class ShipChapter : MonoBehaviour
         if(!inDrum)
             foreach(var node in seat.GetComponentsInChildren<Transform>())
                 if(node.name == "door"){door = node; break;}
-        Vector3 innerEye = seat.TransformPoint(new Vector3(inDrum ? 0 : .32f, inDrum ? 1.60f : 1.65f, inDrum ? 0 : .31f));
+        Vector3 doorGrip=Vector3.zero;
+        if(door){
+            // Hinge is on the left. Keep the same point on the moving free edge throughout the pull.
+            var restRotation=door.localRotation;door.localRotation=Quaternion.identity;
+            doorGrip=door.InverseTransformPoint(seat.TransformPoint(new Vector3(.43f,1.26f,.54f)));
+            door.localRotation=restRotation;
+        }
+        Vector3 innerEye = seat.TransformPoint(new Vector3(inDrum ? 0 : .32f, inDrum ? 1.42f : 1.65f, inDrum ? 0 : .31f));
         Vector3 entryEye = seat.TransformPoint(new Vector3(.24f,1.52f,.95f));
         Vector3 startEye = eyes.transform.position;
         Quaternion startLook = eyes.transform.rotation;
-        float duration = inDrum ? .95f : .85f;
+        var lid=inDrum?seat.Find("Lid hinge"):null;
+        bool stuck=inDrum && entering && openedDrums.Add(seat);
+        float duration = stuck?2.45f:inDrum?1.85f:1.55f;
+        bool released=false,closed=false;
+        effects.PlayOneShot(inDrum?knock:lockerSound,inDrum?.35f:.38f);
         for(float elapsed = 0; ; elapsed += Time.deltaTime)
         {
             float phase = Mathf.Clamp01(elapsed / duration);
             float path = entering ? phase : 1 - phase;
+            float swing=Mathf.SmoothStep(0,1,Mathf.InverseLerp(stuck?.22f:.08f,.43f,path))*
+                (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.75f,1,path)));
+            if(lid)lid.localRotation=Quaternion.Euler(-96*swing-11*path+(stuck && phase<.22f?2*Mathf.Sin(phase*87):0),0,0);
+            coverGrip=Mathf.Clamp01(Mathf.Sin(Mathf.PI*phase)*1.7f);
+            if(!released && phase>.23f){released=true;if(stuck){Dust(seat);effects.PlayOneShot(hurtB,.25f);}}
+            if(!closed && phase>.87f){closed=true;effects.PlayOneShot(knock,.30f);}
             float travel = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.16f,.83f,path));
             float arc = Mathf.Sin(Mathf.PI * travel);
             if(door)
@@ -300,6 +343,7 @@ public sealed partial class ShipChapter : MonoBehaviour
                     : Mathf.Lerp(-100,-29,Mathf.SmoothStep(0,1,(path-.42f)/.58f));
                 door.localRotation = Quaternion.Euler(0,angle,0);
             }
+            coverPoint=lid?lid.TransformPoint(new Vector3(0,.075f,1.13f)):door?door.TransformPoint(doorGrip):seat.TransformPoint(new Vector3(.43f,1.26f,.54f));
             player.transform.position = Vector3.Lerp(outside,seat.position,travel);
             float blend = entering ? travel : 1-travel;
             Vector3 eyePath = inDrum
@@ -311,6 +355,7 @@ public sealed partial class ShipChapter : MonoBehaviour
             if(phase >= 1) break;
             yield return null;
         }
+        coverGrip=0;
         if(!entering)
         {
             UnlockPlayer(outside);
@@ -324,7 +369,8 @@ public sealed partial class ShipChapter : MonoBehaviour
     void Hit()
     {
         if(busy||hidden)return;
-        bool lethal=++wounds>=3;
+        bool lethal=++wounds>=3;bloodTime=Time.time;
+        if(!lethal)effects.PlayOneShot(wounds==1?hurtA:hurtB,.85f);
         stalker.Strike(lethal);
         hurtUntil=Time.time+.55f;
         effects.PlayOneShot(knock);
@@ -337,8 +383,9 @@ public sealed partial class ShipChapter : MonoBehaviour
         public Vector3 position, insulation;
         public float charge;
         public bool lightOn;
+        public readonly HashSet<Vector3> opened=new HashSet<Vector3>();
         public readonly List<Gear> inventory=new List<Gear>();
-        public readonly Dictionary<Gear,Vector3> loose=new Dictionary<Gear,Vector3>();
+        public readonly List<(Gear gear,Vector3 at,int count)> loose=new List<(Gear,Vector3,int)>();
     }
     Blackout blackoutSave;
     static Blackout resumeAfterDeath;
@@ -348,13 +395,14 @@ public sealed partial class ShipChapter : MonoBehaviour
     void SaveBlackout(Vector3 position)
     {
         blackoutSave=new Blackout{position=position,insulation=strip.position,charge=battery,lightOn=torch.enabled};
+        foreach(var drum in openedDrums)blackoutSave.opened.Add(drum.position);
         foreach(var slot in bag.inv)
             if(slot) foreach(var pair in catalog)
-                if(slot.data==pair.Value) blackoutSave.inventory.Add(pair.Key);
+                if(slot.data==pair.Value) for(int i=0;i<slot.amount;i++)blackoutSave.inventory.Add(pair.Key);
         foreach(var target in points)
             if(target.pickup && target.t.gameObject.activeSelf)
                 foreach(var pair in catalog)
-                    if(target.pickup.data==pair.Value) blackoutSave.loose[pair.Key]=target.t.position;
+                    if(target.pickup.data==pair.Value) blackoutSave.loose.Add((pair.Key,target.t.position,target.pickup.amount));
     }
 
     IEnumerator RestoreBlackout()
@@ -370,22 +418,15 @@ public sealed partial class ShipChapter : MonoBehaviour
             if(lamp.name!="Window daylight") lamp.enabled=false;
         DarkenShip();
         foreach(var target in points)
-        {
-            if(!target.pickup) continue;
-            foreach(var pair in catalog)
-            {
-                if(pair.Value!=target.pickup.data) continue;
-                bool loose=blackoutSave.loose.TryGetValue(pair.Key,out var at);
-                target.t.gameObject.SetActive(loose);
-                if(loose)target.t.position=at;
-            }
+            if(target.pickup)target.t.gameObject.SetActive(false);
+        foreach(var target in points)
+            if(target.use==Use.Hide && blackoutSave.opened.Contains(target.t.position))openedDrums.Add(target.t);
+        foreach(var entry in blackoutSave.loose){
+            var it=SpawnItem(entry.gear,entry.at);it.amount=entry.count;
+            gearLocations[entry.gear]=it.transform;
         }
-        foreach(var gear in blackoutSave.inventory)
-        {
-            var target=points.Find(p=>p.pickup && p.pickup.data==catalog[gear]);
-            if(target!=null)Store(target.pickup);
-        }
-        battery=blackoutSave.charge;torch.enabled=blackoutSave.lightOn;
+        foreach(var gear in blackoutSave.inventory)Store(SpawnItem(gear,body.position));
+        battery=blackoutSave.charge;lampSwitch=blackoutSave.lightOn;
         while(!stalker.GridReady)yield return null;
         UnlockPlayer(blackoutSave.position);bag.enabled=true;
         stalker.Hunt(rotor.parent.position+new Vector3(-4,0,1.5f));busy=false;
@@ -437,6 +478,7 @@ public sealed partial class ShipChapter : MonoBehaviour
 
     IEnumerator Death(bool bite)
     {
+        effects.PlayOneShot(lastBreath);
         busy=true;dialog=null;focus=null;bag.enabled=false;LockPlayer();
         yield return AttackView(bite);
         yield return new WaitForSeconds(.6f);
@@ -445,5 +487,5 @@ public sealed partial class ShipChapter : MonoBehaviour
     }
     void LampState(Transform t,bool lit)=>t.GetComponent<Renderer>().sharedMaterial=lit?art.green:art.red;
     void Say(string text,float seconds=3.5f){notice=text;noticeUntil=Time.time+seconds;}
-    void OnDestroy(){if(art!=null)art.Dispose();foreach(var a in assets)if(a)Destroy(a);}
+    void OnDestroy(){if(low)Destroy(low);if(high)Destroy(high);if(art!=null)art.Dispose();foreach(var a in assets)if(a)Destroy(a);}
 }

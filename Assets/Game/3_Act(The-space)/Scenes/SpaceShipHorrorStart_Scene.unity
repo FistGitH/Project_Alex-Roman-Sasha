@@ -1089320,7 +1089320,141 @@ MonoBehaviour:
   gearIcons: {fileID: 2800000, guid: 438423f2c3b6434ca0db919df233a621, type: 3}
   nasaVoice: {fileID: 8300000, guid: e0b1c4dddb7184a42822abb702520eac, type: 3}
   ring: {fileID: 8300000, guid: 0bc3cbee5ca74d2987b21690ce0a3f02, type: 3}
-  roomFittings: []
+  marksShader: {fileID: 4800000, guid: 2b73039601b7490e90137eaed5c9af0c, type: 3}
+  armsModel: {fileID: 919132149155446097, guid: 7da4eff0ed363504cbe356432b4521bc, type: 3}
+  medicalModel: {fileID: 919132149155446097, guid: df6a45e467f71124eac6878784f7a656, type: 3}
+  toolsModel: {fileID: 919132149155446097, guid: 67a4bd37074541be889281828c83de18, type: 3}
+  armAlbedo: {fileID: 2800000, guid: 452b17503638e4f41b8358f21468ca2c, type: 3}
+  handAlbedo: {fileID: 2800000, guid: 0387f61e8a8619a44b210bbb7c8ba13b, type: 3}
+  bandageMap: {fileID: 2800000, guid: 06e1c6dfe1657b64882b9fb448f644e7, type: 3}
+  kitMap: {fileID: 2800000, guid: e5548299e4c17be419bed492fc7c9b4f, type: 3}
+  bloodMask: {fileID: 2800000, guid: 397d78aa51109054fa85348590b54fff, type: 3}
+  prints: {fileID: 2800000, guid: face79ff4c9a432448cfcfc1c3582d74, type: 3}
+  smears: {fileID: 2800000, guid: d846f313c95b2e94a828d160a1b3842c, type: 3}
+  heartSound: {fileID: 8300000, guid: 74fa9e8386a3b7a4ca4346fbb585fe6d, type: 3}
+  hurtA: {fileID: 8300000, guid: 8b98e87c01c2473ea72730691fed3f21, type: 3}
+  hurtB: {fileID: 8300000, guid: a59e7e9818c243af83c7c0726794e0ac, type: 3}
+  lastBreath: {fileID: 8300000, guid: 763ec6970b584b5cba7c9fda09894be0, type: 3}
+  lockerSound: {fileID: 8300000, guid: b54afc2f972d83f43a40502690bd94dc, type: 3}
+  heavyStep: {fileID: 8300000, guid: 391e982c24fffd047b4e706e29b2510b, type: 3}
+  clothSound: {fileID: 8300000, guid: 3c5ba59f99e48b3439db6572174096c3, type: 3}
+  relaySound: {fileID: 8300000, guid: d138e3723c233a24593f81c7342dcb2c, type: 3}
+  toolMaps:
+  - {fileID: 2800000, guid: 3f3c6b940a7740c58b15c0fd64a301a9, type: 3}
+  - {fileID: 2800000, guid: fdd8c2cf71ad4e3f8d740c93820e68f2, type: 3}
+  - {fileID: 2800000, guid: d766eead45a24db7ba5165bb85212683, type: 3}
+  - {fileID: 2800000, guid: f98e64926ec74d4682f4a6b7f20eb3c0, type: 3}
+  - {fileID: 2800000, guid: b0e04433e91347cfbdaad26dc4c2def0, type: 3}
+  - {fileID: 2800000, guid: 5cbf6b39bca94d2c9b01e1a2b4b45f2c, type: 3}
+  - {fileID: 2800000, guid: 8fd18e96f56c4d2a989cb40dae9fb151, type: 3}
+  - {fileID: 2800000, guid: 4c966ad42c37422599796aea19fe1062, type: 3}
+  - {fileID: 2800000, guid: f127cdfb255a4f8eafb7c37896346b28, type: 3}
+  - {fileID: 2800000, guid: 916f36b7fc0f4950a0945adf966dd401, type: 3}
+  roomFittings:
+  - room: MEDBAY
+    prefab: {fileID: 5140844979117814351, guid: 1630afabe1cc030489542c43308060c8, type: 3}
+    onCounter: 0
+    length: 1.3
+  - room: LABORATORY
+    prefab: {fileID: 4957400001754959986, guid: 435ccff05efc97e4f8eb9212bce6f158, type: 3}
+    onCounter: 1
+    length: 0.62
+  - room: CARGO BAY
+    prefab: {fileID: 3598195653540808849, guid: ec9f1d628d275974dab15260848fefbd, type: 3}
+    onCounter: 1
+    length: 0.7
+  - room: WORKSHOP
+    prefab: {fileID: 6609989364383139594, guid: 050dfbb4b0eb8474fb60938bde285f9b, type: 3}
+    onCounter: 1
+    length: 0.55
+  - room: SECURITY
+    prefab: {fileID: 7610345134387402476, guid: 95d7dcfcb3189ab4c86b35b6c76dd40e, type: 3}
+    onCounter: 1
+    length: 0.34
+  - room: MESS HALL
+    prefab: {fileID: 1593562206382263653, guid: de8f9c4591c3a5e4db4d623493c309b2, type: 3}
+    onCounter: 1
+    length: 0.4
+  - room: GALLEY
+    prefab: {fileID: 8472065439549666630, guid: 29c0775bda4f15a4c972a05239145e8a, type: 3}
+    onCounter: 1
+    length: 0.55
+  - room: POWER CONTROL
+    prefab: {fileID: 1176271974739730283, guid: a2c9e035f53a5144e9e19418b131c2f2, type: 3}
+    onCounter: 1
+    length: 0.55
+  - room: NAVIGATION
+    prefab: {fileID: 1190960778625261545, guid: 8d4969e2fe31ce74c92cec5bb038ebe4, type: 3}
+    onCounter: 1
+    length: 0.45
+  - room: CREW A
+    prefab: {fileID: 939949895471736114, guid: b63f3746063691e49b6baf823257f173, type: 3}
+    onCounter: 1
+    length: 0.28
+  - room: CREW B
+    prefab: {fileID: 5079649206799541107, guid: 1799cc7c56e44b14399f4ecdabd365a2, type: 3}
+    onCounter: 1
+    length: 0.14
+  - room: LIFE SUPPORT
+    prefab: {fileID: 3470290254577752618, guid: 450d9563d518cbc4ea0c40995d0c09da, type: 3}
+    onCounter: 1
+    length: 0.38
+  - room: COMMS
+    prefab: {fileID: 3406386670497577258, guid: ca0f1f9e7b6e2ca43a8e405e213b5857, type: 3}
+    onCounter: 1
+    length: 0.46
+  - room: CAPTAIN
+    prefab: {fileID: 739452338329536689, guid: 7f74448ef4246e547921d8b2ddcb3006, type: 3}
+    onCounter: 1
+    length: 0.48
+  - room: SHOWERS
+    prefab: {fileID: 8894449980116481040, guid: 4f62bf55507131d428a39fda2161c745, type: 3}
+    onCounter: 0
+    length: 1.35
+  - room: HYDROPONICS
+    prefab: {fileID: 3755655105378591804, guid: dcd4d5d708b95aa409942224275fa9b2, type: 3}
+    onCounter: 1
+    length: 0.48
+  - room: MORGUE
+    prefab: {fileID: 3246363884881794126, guid: c959caebf4e276b47ab5362e36335720, type: 3}
+    onCounter: 0
+    length: 0.94
+  - room: QUARANTINE
+    prefab: {fileID: 8903516023095244506, guid: ecc14f0acfe79f9438b09817f25f3745, type: 3}
+    onCounter: 0
+    length: 0.65
+  - room: STORAGE
+    prefab: {fileID: 4965504952640764165, guid: e7f65dd45ef89dc4fb6d5db55058f16d, type: 3}
+    onCounter: 0
+    length: 1.4
+  - room: PARTS STORAGE
+    prefab: {fileID: 6292717783073524905, guid: 6a3bae98aef97ab43bf76776001c9293, type: 3}
+    onCounter: 0
+    length: 1.45
+  - room: SERVER
+    prefab: {fileID: 6609989364383139594, guid: 170303b77f7cf7b499262e592a3670de, type: 3}
+    onCounter: 1
+    length: 0.55
+  - room: BRIDGE
+    prefab: {fileID: 4139981288079972886, guid: ed7a8441bc8a9e042b68e5c08b5d0286, type: 3}
+    onCounter: 1
+    length: 0.9
+  - room: ARMORY
+    prefab: {fileID: 7830451069015520827, guid: 8a482249a59d4014c981a62156c484a8, type: 3}
+    onCounter: 0
+    length: 1.7
+  - room: AIRLOCK
+    prefab: {fileID: 739452338329536689, guid: 63c1b9ab01cefc749a66f9e709dcd39f, type: 3}
+    onCounter: 1
+    length: 0.5
+  - room: CRYO STORAGE
+    prefab: {fileID: 4160093217471374546, guid: 57bf20d29879c8441ac3b0f893f9d10e, type: 3}
+    onCounter: 0
+    length: 1.45
+  - room: ENGINE
+    prefab: {fileID: 3470290254577752618, guid: af3f02e156544404486f81e67775fd2e, type: 3}
+    onCounter: 1
+    length: 0.4
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

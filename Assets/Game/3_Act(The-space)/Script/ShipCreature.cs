@@ -10,6 +10,15 @@ public sealed class ShipCreature : MonoBehaviour
     Quaternion restJaw, restLeg, restHead;
     float jawOpening, swipe, scan;
     string current;
+    float clipTime;
+    bool looping;
+    Transform[] poseNodes;
+    Quaternion[] previousRotations;
+    Vector3[] previousPositions;
+    float blendTime;
+    Material eyeFinish;
+    void OnDestroy(){if(eyeFinish)Destroy(eyeFinish);}
+
     public Vector3 Mouth => jawTip ? jawTip.position : head.position;
     public Vector3 Face => head.position;
 
@@ -34,7 +43,18 @@ public sealed class ShipCreature : MonoBehaviour
         }
         model.transform.localScale = Vector3.one * (deer ? .3f : 1f);
         foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+        {
             skin.updateWhenOffscreen = true;
+            if(!deer && skin.name.StartsWith("Eyes",System.StringComparison.OrdinalIgnoreCase))
+            {
+                if(!creature.eyeFinish){
+                    creature.eyeFinish=new Material(skin.sharedMaterial);
+                    creature.eyeFinish.EnableKeyword("_EMISSION");
+                    creature.eyeFinish.SetColor("_EmissionColor",new Color(3.6f,.68f,.13f));
+                }
+                skin.sharedMaterial=creature.eyeFinish;
+            }
+        }
         // The deer's authored rig is ten times the deck unit at the requested prefab scale.
         // Convert units on the mount so the imported transform and all its clips keep 0.3.
         if(deer)
@@ -69,16 +89,22 @@ public sealed class ShipCreature : MonoBehaviour
             creature.motion.AddClip(clip,key);
             creature.states[key] = creature.motion[key];
         }
+        creature.poseNodes=nodes;
+        creature.previousRotations=new Quaternion[nodes.Length];
+        creature.previousPositions=new Vector3[nodes.Length];
+        creature.motion.enabled=false;
         return creature;
     }
     public void Play(string key,bool loop=true)
     {
         if(!states.TryGetValue(key,out var state)) return;
-        if(loop && current==key && motion.IsPlaying(key)) return;
-        current=key;
-        state.wrapMode=loop ? WrapMode.Loop : WrapMode.ClampForever;
-        state.time=0;
-        motion.CrossFade(key,.12f);
+        if(loop && current==key && looping)return;
+        blendTime=current==null?0:.14f;
+        for(int i=0;i<poseNodes.Length;i++){
+            previousRotations[i]=poseNodes[i].localRotation;
+            previousPositions[i]=poseNodes[i].localPosition;
+        }
+        current=key;looping=loop;clipTime=0;
     }
     public void Pose(float opening,float claw)
     {
@@ -88,6 +114,20 @@ public sealed class ShipCreature : MonoBehaviour
     public void LookAround(float amount) {scan=amount;}
     void LateUpdate()
     {
+        if(current!=null && states.TryGetValue(current,out var state) && state.length>0)
+        {
+            clipTime+=Time.deltaTime*(current=="run"?1.5f:current=="walk"?.85f:1f);
+            state.clip.SampleAnimation(motion.gameObject,looping?Mathf.Repeat(clipTime,state.length):Mathf.Min(clipTime,state.length));
+        }
+        if(blendTime>0){
+            blendTime=Mathf.Max(0,blendTime-Time.deltaTime);
+            float weight=Mathf.SmoothStep(0,1,1-blendTime/.14f);
+            for(int i=0;i<poseNodes.Length;i++){
+                var node=poseNodes[i];
+                node.localRotation=Quaternion.Slerp(previousRotations[i],node.localRotation,weight);
+                node.localPosition=Vector3.Lerp(previousPositions[i],node.localPosition,weight);
+            }
+        }
         if(scan!=0 && head!=transform)
             head.rotation=Quaternion.AngleAxis(scan*Mathf.Sin(Time.time*1.8f),transform.up)*(head.parent.rotation*restHead);
         if(jaw && jawOpening>0)
