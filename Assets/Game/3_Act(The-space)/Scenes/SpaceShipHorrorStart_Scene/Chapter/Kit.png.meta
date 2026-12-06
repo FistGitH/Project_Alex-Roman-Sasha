@@ -1,2 +1,8 @@
 fileFormatVersion: 2
 guid: 438423f2c3b6434ca0db919df233a621
+TextureImporter:
+  serializedVersion: 13
+  mipmaps:
+    enableMipMap: 0
+  nPOTScale: 0
+  alphaIsTransparency: 1

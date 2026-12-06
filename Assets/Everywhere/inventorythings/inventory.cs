@@ -17,6 +17,8 @@ public class inventory : MonoBehaviour
     [SerializeField] private Vector3 dispos;
     private int curfreeinx = 0;
 
+    public System.Action<item> dropHandler;
+    public void RefreshSlots(){showumages();showamounts();}
     public int cci = 0;
     public item SelectedItem => inv!=null && cci<inv.Length ? inv[cci] : null;
 
@@ -29,7 +31,8 @@ public class inventory : MonoBehaviour
     private void Update()
     {
         chooseindex();
-        if (drop.action.IsPressed() && inv[cci] != null)
+        if(dropHandler!=null && Keyboard.current!=null && Keyboard.current.qKey.wasPressedThisFrame && SelectedItem)dropHandler(SelectedItem);
+        if (dropHandler==null && drop.action.IsPressed() && inv[cci] != null)
         {
             it_remove(inv[cci]);
         }
@@ -66,7 +69,7 @@ public class inventory : MonoBehaviour
         if(a != -1)
         {
             inv[a].invslot = 10;
-            inv[a].mr.enabled = true;
+            if(inv[a].mr)inv[a].mr.enabled = true;
             inv[a].interact = true;
             inv[a].gameObject.transform.position = player.transform.position + dispos;
             inv[a] = null;

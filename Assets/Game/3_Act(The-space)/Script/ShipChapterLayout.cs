@@ -132,7 +132,7 @@ public sealed partial class ShipChapter
             if(fitting.onCounter)
             {
                 var desk=art.FitModel(station,tablePrefab,new Vector3(1.4f,.84f,.78f),Vector3.zero);
-                foreach(var renderer in desk.GetComponentsInChildren<MeshRenderer>())renderer.sharedMaterial=tableFinish;
+                foreach(var renderer in desk.GetComponentsInChildren<MeshRenderer>())renderer.sharedMaterial=tableTop;
                 shelfHeight=.84f;
             }
             var furnishing=art.FitModel(station,fitting.prefab,Vector3.one*fitting.length,Vector3.up*shelfHeight,true);
@@ -140,7 +140,7 @@ public sealed partial class ShipChapter
             {
                 var slots=renderer.sharedMaterials;
                 for(int j=0;j<slots.Length;j++)
-                    if(slots[j] && slots[j].shader.name=="Standard")slots[j]=tableFinish;
+                    if(slots[j] && slots[j].shader.name=="Standard")slots[j]=ShipFinish(slots[j]);
                 renderer.sharedMaterials=slots;
             }
             var box=station.gameObject.AddComponent<BoxCollider>();
@@ -169,20 +169,37 @@ public sealed partial class ShipChapter
         var stand = art.Group(label,foot);
         var model = art.FitModel(stand,tablePrefab,new Vector3(1.9f,.92f,.92f),Vector3.zero);
         var mesh = model.GetComponentInChildren<MeshRenderer>();
-        if(!tableFinish)
-        {
-            tableFinish = new Material(art.steel) { name="Ship table finish" };
-            tableFinish.SetTexture("_BaseMap",mesh.sharedMaterial.GetTexture("_MainTex"));
-            tableFinish.SetColor("_BaseColor",Color.white);
-            assets.Add(tableFinish);
-        }
-        mesh.sharedMaterial = tableFinish;
+        mesh.sharedMaterial = tableTop;
         var surface = mesh.GetComponent<MeshCollider>();
         surface.enabled = true;
         Physics.SyncTransforms();
         return surface;
     }
-    Material tableFinish;
+    readonly System.Collections.Generic.Dictionary<Material,Material> fittingFinishes =
+        new System.Collections.Generic.Dictionary<Material,Material>();
+
+    Material ShipFinish(Material original)
+    {
+        if(fittingFinishes.TryGetValue(original,out var existing))return existing;
+        var finish=new Material(tableTop.shader){name=original.name+" (ship)"};
+        finish.SetColor("_BaseColor",original.color);
+        finish.SetTexture("_BaseMap",original.mainTexture);
+        finish.SetTextureScale("_BaseMap",original.mainTextureScale);
+        finish.SetTextureOffset("_BaseMap",original.mainTextureOffset);
+        finish.SetFloat("_Smoothness",original.GetFloat("_Glossiness"));
+        finish.SetFloat("_Metallic",original.GetFloat("_Metallic"));
+        if(original.GetTexture("_BumpMap")){
+            finish.SetTexture("_BumpMap",original.GetTexture("_BumpMap"));
+            finish.SetFloat("_BumpScale",original.GetFloat("_BumpScale"));finish.EnableKeyword("_NORMALMAP");
+        }
+        if(original.GetTexture("_MetallicGlossMap")){
+            finish.SetTexture("_MetallicGlossMap",original.GetTexture("_MetallicGlossMap"));finish.EnableKeyword("_METALLICSPECGLOSSMAP");
+        }
+        if(original.GetTexture("_OcclusionMap")){
+            finish.SetTexture("_OcclusionMap",original.GetTexture("_OcclusionMap"));finish.EnableKeyword("_OCCLUSIONMAP");
+        }
+        fittingFinishes.Add(original,finish);assets.Add(finish);return finish;
+    }
 
     void PlaceOnTable(Gear gear,Collider table,float offsetX=0)
     {

@@ -14,7 +14,7 @@ public sealed partial class ShipChapter : MonoBehaviour
     [SerializeField] Texture2D gearIcons;
     [SerializeField] AudioClip nasaVoice, ring;
     enum Beat { Boss, Inspect, Nasa, Parts, Install, Pressure, Test, Failure, Recover, Components, Arm, Board, Ending }
-    enum Use { Panel, Workbench, Valve, Test, Emergency, Release, Board, Hide, Pickup, Note }
+    enum Use { Panel, Workbench, Valve, Test, Emergency, Release, Board, Hide, Pickup, Note, Pack }
     enum Gear { Wire, Clips, Jumper, Plate, Case, Block, Torch, Cell, Bandage }
     sealed class Target
     {
@@ -62,16 +62,11 @@ public sealed partial class ShipChapter : MonoBehaviour
         {
             var data=ScriptableObject.CreateInstance<itemdata>();
             data.name=names[i];
-            if((Gear)i==Gear.Bandage){
-                var tex=new Texture2D(32,32);var pixels=new Color[1024];
-                for(int y=5;y<27;y++)for(int x=3;x<29;x++)
-                    pixels[y*32+x]=(x>=13 && x<=18 || y>=13 && y<=18)?new Color(.72f,.09f,.07f):Color.white;
-                tex.SetPixels(pixels);tex.Apply();assets.Add(tex);
-                data.pic=Sprite.Create(tex,new Rect(0,0,32,32),Vector2.one*.5f);
-            }else data.pic=Sprite.Create(gearIcons,new Rect(i*64,0,64,64),new Vector2(.5f,.5f));
+            data.pic=Sprite.Create(gearIcons,new Rect(i*64,0,64,64),Vector2.one*.5f);
             catalog.Add((Gear)i,data);assets.Add(data);assets.Add(data.pic);
         }
         BuildShip();
+        BuildPack();bag.dropHandler=DropGear;
         stalker=art.Group("Stalker",Vector3.zero).gameObject.AddComponent<ShipStalker>();
         stalker.Prepare(art,player,ventNetwork);stalker.OnHit=Hit;
         torch=new GameObject("Hand torch").AddComponent<Light>();
@@ -139,6 +134,13 @@ public sealed partial class ShipChapter : MonoBehaviour
     void Update()
     {
         if(!artReady || Time.timeScale==0 || Keyboard.current==null)return;
+        if(packOpen){
+            if(fault==Fault.Leak && (oxygen-=Time.deltaTime)<=0){TogglePack(false);StartCoroutine(OxygenDeath());return;}
+            if(Keyboard.current.eKey.wasPressedThisFrame || Keyboard.current.escapeKey.wasPressedThisFrame)TogglePack(false);
+            return;
+        }
+        UpdateAtmosphere();
+        if(OperationsUpdate())return;
         SuitUpdate();
         var keys=Keyboard.current;
         if(beat==Beat.Boss){if(boss.Completed)beat=Beat.Inspect;else return;}
@@ -148,6 +150,8 @@ public sealed partial class ShipChapter : MonoBehaviour
         if(beat==Beat.Nasa){if(keys.eKey.wasPressedThisFrame)StartCoroutine(NasaCall());return;}
         if(beat==Beat.Inspect&&Time.time>=nextKnock){nextKnock=Time.time+28;StartCoroutine(Knocks());}
         focus=Closest();
+        if(keys.fKey.wasPressedThisFrame)offHand=offHand==bag.SelectedItem?null:bag.SelectedItem;
+        if(ownsPack && focus==null && doorHint==null && keys.eKey.wasPressedThisFrame){TogglePack(true);return;}
         if(beat==Beat.Board&&focus!=null&&focus.use==Use.Release&&keys.eKey.isPressed)
         {
             pull+=Time.deltaTime;if(pull>=3.5f)StartCoroutine(Ending(true));return;
@@ -210,6 +214,7 @@ public sealed partial class ShipChapter : MonoBehaviour
     }
     void Interact(Target p)
     {
+        if(p.use==Use.Pack){ownsPack=true;p.t.gameObject.SetActive(false);Say("Backpack equipped. E opens storage when away from an interaction.",4);return;}
         if(p.use!=Use.Hide && p.use!=Use.Pickup)Reach(p.Position,.55f);
         switch(p.use)
         {
@@ -256,7 +261,9 @@ public sealed partial class ShipChapter : MonoBehaviour
             yield return null;
         }
         target.t.position=home;
+        var itemType=target.pickup.data;
         if(Store(target.pickup)){
+            bag.cci=bag.ininv(itemType);
             effects.PlayOneShot(clothSound,.34f);
             Say(target.label.Substring(5)+" stowed."+(target.pickup.data==catalog[Gear.Torch]?" Select slot, then LMB.":""));
         }
@@ -290,6 +297,9 @@ public sealed partial class ShipChapter : MonoBehaviour
     {
         busy = true;
         var seat = target.t;
+        bool witnessed=entering && stalker.Hunting && Vector3.Distance(stalker.transform.position,body.position)<13 &&
+            Vector3.Dot(stalker.transform.forward,(body.position-stalker.transform.position).normalized)>.20f &&
+            (!Physics.Linecast(stalker.Adult.Face,eyes.transform.position,out var witnessHit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) || witnessHit.rigidbody==body);
         if(entering)
         {
             shelter = target;
@@ -356,6 +366,7 @@ public sealed partial class ShipChapter : MonoBehaviour
             yield return null;
         }
         coverGrip=0;
+        if(witnessed)BeginPulse();
         if(!entering)
         {
             UnlockPlayer(outside);
@@ -368,6 +379,7 @@ public sealed partial class ShipChapter : MonoBehaviour
     }
     void Hit()
     {
+        if(packOpen)TogglePack(false);
         if(busy||hidden)return;
         bool lethal=++wounds>=3;bloodTime=Time.time;
         if(!lethal)effects.PlayOneShot(wounds==1?hurtA:hurtB,.85f);
@@ -382,7 +394,8 @@ public sealed partial class ShipChapter : MonoBehaviour
     {
         public Vector3 position, insulation;
         public float charge;
-        public bool lightOn;
+        public bool lightOn,pack;
+        public readonly List<(int slot,Gear gear,int amount)> storage=new List<(int,Gear,int)>();
         public readonly HashSet<Vector3> opened=new HashSet<Vector3>();
         public readonly List<Gear> inventory=new List<Gear>();
         public readonly List<(Gear gear,Vector3 at,int count)> loose=new List<(Gear,Vector3,int)>();
@@ -395,6 +408,9 @@ public sealed partial class ShipChapter : MonoBehaviour
     void SaveBlackout(Vector3 position)
     {
         blackoutSave=new Blackout{position=position,insulation=strip.position,charge=battery,lightOn=torch.enabled};
+        blackoutSave.pack=ownsPack;
+        for(int i=0;i<storage.Length;i++)if(storage[i])foreach(var pair in catalog)
+            if(storage[i].data==pair.Value)blackoutSave.storage.Add((i,pair.Key,storage[i].amount));
         foreach(var drum in openedDrums)blackoutSave.opened.Add(drum.position);
         foreach(var slot in bag.inv)
             if(slot) foreach(var pair in catalog)
@@ -426,6 +442,10 @@ public sealed partial class ShipChapter : MonoBehaviour
             gearLocations[entry.gear]=it.transform;
         }
         foreach(var gear in blackoutSave.inventory)Store(SpawnItem(gear,body.position));
+        ownsPack=blackoutSave.pack;packModel.gameObject.SetActive(!ownsPack);
+        foreach(var entry in blackoutSave.storage){
+            var it=SpawnItem(entry.gear,body.position);it.amount=entry.amount;it.gameObject.SetActive(false);storage[entry.slot]=it;
+        }
         battery=blackoutSave.charge;lampSwitch=blackoutSave.lightOn;
         while(!stalker.GridReady)yield return null;
         UnlockPlayer(blackoutSave.position);bag.enabled=true;
@@ -487,5 +507,5 @@ public sealed partial class ShipChapter : MonoBehaviour
     }
     void LampState(Transform t,bool lit)=>t.GetComponent<Renderer>().sharedMaterial=lit?art.green:art.red;
     void Say(string text,float seconds=3.5f){notice=text;noticeUntil=Time.time+seconds;}
-    void OnDestroy(){if(low)Destroy(low);if(high)Destroy(high);if(art!=null)art.Dispose();foreach(var a in assets)if(a)Destroy(a);}
+    void OnDestroy(){if(feed){feed.Release();Destroy(feed);}if(low)Destroy(low);if(high)Destroy(high);if(art!=null)art.Dispose();foreach(var a in assets)if(a)Destroy(a);}
 }
