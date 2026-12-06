@@ -124,6 +124,7 @@ public sealed partial class ShipChapter
         Mark(hatch,new Vector3(-.44f,1.35f,.078f),new Vector2(.62f,.72f),smears);
         stalker.SetFootsteps(heavyStep);
         BuildHands();
+        InitOperations();InitAtmosphere();
     }
     void SuitUpdate()
     {
@@ -134,7 +135,8 @@ public sealed partial class ShipChapter
         if(low){low.enabled=high.enabled=critical;}
         if(critical && !pulse.isPlaying && heartSound)pulse.Play();
         if(!critical && pulse.isPlaying)pulse.Stop();
-        bool equipped=Selected(Gear.Torch);
+        bool equipped=Selected(Gear.Torch)||LeftTorch;
+        if(LeftTorch && !busy && !hidden && Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame && battery>0)lampSwitch=!lampSwitch;
         if(!equipped)lampSwitch=false;
         bool click=!busy && !hidden && Time.time>=inputLock && Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame;
         if(click)UseSelectedItem();
@@ -175,7 +177,7 @@ public sealed partial class ShipChapter
             GUI.DrawTexture(new Rect(w*1.12f,-h*.16f,-w*.31f,h*.83f),bloodMask);
             GUI.color=old;
         }
-        if(Selected(Gear.Torch))GUI.Box(new Rect(w-232,h-61,216,39),"FLASHLIGHT   "+Mathf.CeilToInt(100*battery/MaxCharge)+"%   [LMB]");
+        if(Selected(Gear.Torch)||LeftTorch)GUI.Box(new Rect(w-232,h-61,216,39),"FLASHLIGHT   "+Mathf.CeilToInt(100*battery/MaxCharge)+(LeftTorch?"%   [RMB]":"%   [LMB]"));
         else if(Selected(Gear.Bandage))GUI.Box(new Rect(w-232,h-61,216,39),"BANDAGE   [LMB] Apply");
     }
 }
