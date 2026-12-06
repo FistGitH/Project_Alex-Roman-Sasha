@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 public class item : MonoBehaviour
 {
     [SerializeField] public inventory theinv;
+    [SerializeField] private AudioSource source;
     public string pltag;
 
     [Header ("Inventory")]
@@ -20,6 +21,7 @@ public class item : MonoBehaviour
     private void Awake()
     {
         mr = GetComponent<MeshRenderer>();
+        source = GetComponent<AudioSource>();
     }
     private void Update()
     {
@@ -32,6 +34,7 @@ public class item : MonoBehaviour
     public void pickup()
     {
         theinv.it_add(gameObject.GetComponent<item>());
+        source.Play();
         mr.enabled = false;
         iteractable = false;
         interact = false;
