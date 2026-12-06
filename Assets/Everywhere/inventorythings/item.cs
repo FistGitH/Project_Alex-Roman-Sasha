@@ -5,6 +5,7 @@ public class item : MonoBehaviour
 {
     [SerializeField] public inventory theinv;
     [SerializeField] private AudioSource source;
+    [SerializeField] private AudioClip pickupsound;
     public string pltag;
 
     [Header ("Inventory")]
@@ -22,6 +23,7 @@ public class item : MonoBehaviour
     {
         mr = GetComponent<MeshRenderer>();
         source = GetComponent<AudioSource>();
+        source.generator = pickupsound;
     }
     private void Update()
     {

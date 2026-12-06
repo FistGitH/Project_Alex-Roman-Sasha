@@ -128,6 +128,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::item
   theinv: {fileID: 0}
   source: {fileID: 0}
+  pickupsound: {fileID: 8300000, guid: f5ee6a50a5fc4b3409741826a79c5f3d, type: 3}
   pltag: Player
   data: {fileID: 11400000, guid: dd86463b707b19244bc9fa84ee021ee3, type: 2}
   amount: 1

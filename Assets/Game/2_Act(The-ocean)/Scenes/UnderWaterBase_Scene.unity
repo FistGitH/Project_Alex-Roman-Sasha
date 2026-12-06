@@ -71914,6 +71914,10 @@ PrefabInstance:
       propertyPath: theinv
       value: 
       objectReference: {fileID: 1640480467}
+    - target: {fileID: 7961672462875639889, guid: e98b273111249e7448fb68c7d87ff147, type: 3}
+      propertyPath: pickupsound
+      value: 
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

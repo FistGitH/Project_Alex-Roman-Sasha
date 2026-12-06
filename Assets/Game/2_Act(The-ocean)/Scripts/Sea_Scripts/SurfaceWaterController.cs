@@ -3,7 +3,7 @@ using UnityEngine;
 namespace OriginalWater
 {
     /// <summary>
-    /// Drives a simple stylized water surface: animates the material's
+    /// Drives a simple stylized water surface: animates the material'pickupsound
     /// scrolling normal map offsets and (optionally) applies a gentle
     /// vertical bob to simulate swell. Designed to be lightweight and
     /// self-contained so it can run on a flat plane mesh with the

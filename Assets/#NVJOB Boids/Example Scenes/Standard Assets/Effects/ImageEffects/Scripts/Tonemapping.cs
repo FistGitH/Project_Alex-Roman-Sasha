@@ -229,7 +229,7 @@ namespace UnityStandardAssets.ImageEffects
                 }
             }
 
-            // we have the needed values, let's apply adaptive tonemapping
+            // we have the needed values, let'pickupsound apply adaptive tonemapping
 
             adaptionSpeed = adaptionSpeed < 0.001f ? 0.001f : adaptionSpeed;
             tonemapMaterial.SetFloat("_AdaptionSpeed", adaptionSpeed);

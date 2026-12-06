@@ -157,7 +157,7 @@ public sealed partial class ShipChapter
         var center=new Vector3(Mathf.Round((x-16)/32)*32+16,0,z>60?69.80319f:-36);
         if(!RoomSlot(center,wanted,new Vector3(1.95f,.95f,1),out var foot))
         {
-            // Some corners already contain the map author's cabinet. Use its floor bay.
+            // Some corners already contain the map author'pickupsound cabinet. Use its floor bay.
             string room=z>60?"HYDROPONICS":x<0?"LABORATORY":x<30?"CARGO BAY":"WORKSHOP";
             var cabinet=GameObject.Find(room+" | storage cabinet");
             if(cabinet)

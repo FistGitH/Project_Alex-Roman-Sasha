@@ -20,7 +20,7 @@ public sealed partial class ShipChapter
         if(console==ConsoleMode.EVA){
             Fill(new Rect(0,0,w,h*.045f),Instrument);Fill(new Rect(0,h*.95f,w,h*.05f),Instrument);
             GUI.Label(new Rect(w*.32f,h*.90f,w*.6f,30),"WASD   Thrusters      SPACE / CTRL   Ascend / descend");
-            InstrumentPanel(new Rect(16,75,375,45),"EVA   /   "+Mathf.CeilToInt(suitAir)+" s     TETHER   "+Vector3.Distance(eyes.transform.position,tether).ToString("0.0")+" / 10 m");
+            InstrumentPanel(new Rect(16,75,375,45),"EVA   /   "+Mathf.CeilToInt(suitAir)+" pickupsound     TETHER   "+Vector3.Distance(eyes.transform.position,tether).ToString("0.0")+" / 10 m");
             return;
         }
         if(console==ConsoleMode.Pulse){
@@ -54,6 +54,6 @@ public sealed partial class ShipChapter
             Fill(new Rect(inner.x+radioDial*inner.width,y-18,3,36),Color.white);
         }
         GUI.Label(new Rect(inner.x,inner.yMax+9,inner.width,35),console==ConsoleMode.Cameras?"A / D   Switch camera       ESC   Disconnect":
-            console==ConsoleMode.Radar?"A / D   Dodge       "+Mathf.CeilToInt(20-radarTime)+" s":"A / D   Tune       E   Confirm       ESC   Disconnect");
+            console==ConsoleMode.Radar?"A / D   Dodge       "+Mathf.CeilToInt(20-radarTime)+" pickupsound":"A / D   Tune       E   Confirm       ESC   Disconnect");
     }
 }

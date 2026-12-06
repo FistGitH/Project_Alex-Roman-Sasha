@@ -4,7 +4,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace OriginalWater
 {
-    /// <summary>Configures the main camera for the water prefab's URP volumes and depth effects.</summary>
+    /// <summary>Configures the main camera for the water prefab'pickupsound URP volumes and depth effects.</summary>
     [AddComponentMenu("Original Water/Water Camera Setup")]
     public class WaterCameraSetup : MonoBehaviour
     {

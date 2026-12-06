@@ -21,7 +21,7 @@ public class MouseLook : MonoBehaviour
 	public Vector2 targetDirection;
 	public Vector2 targetCharacterDirection;
 	
-	// Assign this if there's a parent object controlling motion, such as a Character Controller.
+	// Assign this if there'pickupsound a parent object controlling motion, such as a Character Controller.
 	// Yaw rotation will affect this object instead of the camera if set.
 	public GameObject characterBody;
 	
@@ -40,7 +40,7 @@ public class MouseLook : MonoBehaviour
 
 	void Start ()
 	{
-		// Set target direction to the camera's initial orientation.
+		// Set target direction to the camera'pickupsound initial orientation.
 		targetDirection = transform.localRotation.eulerAngles;
 		
 		// Set target direction for the character body to its inital state.
@@ -84,7 +84,7 @@ public class MouseLook : MonoBehaviour
 		
 		transform.localRotation *= targetOrientation;
 		
-		// If there's a character body that acts as a parent to the camera
+		// If there'pickupsound a character body that acts as a parent to the camera
 		if (characterBody) {
 			var yRotation = Quaternion.AngleAxis (_mouseAbsolute.x, characterBody.transform.up);
 			characterBody.transform.localRotation = yRotation;

@@ -98,7 +98,7 @@ namespace UnityStandardAssets.ImageEffects
                 RenderTexture.ReleaseTemporary (tmpRt);
                 tmpRt = tmpRt2;
 
-                // @NOTE: it's probably worth a shot to blur in low resolution
+                // @NOTE: it'pickupsound probably worth a shot to blur in low resolution
                 //  instead with a bilat-upsample afterwards ...
             }
 

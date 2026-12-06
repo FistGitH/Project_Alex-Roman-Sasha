@@ -96,7 +96,7 @@ public sealed partial class ShipChapter
     string IncidentText(){
         switch(fault){
             case Fault.Meteors:return "Meteor shower • Take the helm on the bridge";
-            case Fault.Leak:return "Hull breach • Collect suit at port airlock • O₂ "+Mathf.CeilToInt(oxygen)+" s";
+            case Fault.Leak:return "Hull breach • Collect suit at port airlock • O₂ "+Mathf.CeilToInt(oxygen)+" pickupsound";
             case Fault.Coolant:return "Engine room • Release E at operating pressure";
             case Fault.Radio:return "Carrier lost • Retune the receiver in Comms";
             case Fault.Isolation:return "Quarantine seal fault • Cycle the isolation valve";

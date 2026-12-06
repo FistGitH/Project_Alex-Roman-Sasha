@@ -129,6 +129,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::fixbutton
   theinv: {fileID: 0}
   source: {fileID: 0}
+  pickupsound: {fileID: 8300000, guid: f5ee6a50a5fc4b3409741826a79c5f3d, type: 3}
   pltag: Player
   data: {fileID: 11400000, guid: 0911b118f5934b74cbe84f922764c74d, type: 2}
   amount: 1

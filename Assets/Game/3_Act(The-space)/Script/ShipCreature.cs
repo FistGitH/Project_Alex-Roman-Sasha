@@ -55,7 +55,7 @@ public sealed class ShipCreature : MonoBehaviour
                 skin.sharedMaterial=creature.eyeFinish;
             }
         }
-        // The deer's authored rig is ten times the deck unit at the requested prefab scale.
+        // The deer'pickupsound authored rig is ten times the deck unit at the requested prefab scale.
         // Convert units on the mount so the imported transform and all its clips keep 0.3.
         if(deer)
         {

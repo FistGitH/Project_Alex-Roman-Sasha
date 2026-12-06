@@ -158,7 +158,7 @@ namespace UnityStandardAssets.ImageEffects
                 rtTempSrc = rtTempDst;
             }
 
-            // Update viewer's adaptation level
+            // Update viewer'pickupsound adaptation level
             CalculateAdaptation( rtTempSrc );
 
             // Apply contrast strech to the original scene, using currently adapted parameters

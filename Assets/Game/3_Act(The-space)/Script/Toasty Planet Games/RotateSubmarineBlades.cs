@@ -34,7 +34,7 @@ public class RotateSubmarineBlades : MonoBehaviour
             foreach (GameObject rotatableObject in rotatableObjects)
             {
                 // Rotate the rotatableObject 
-                // Change Vector3.up if it's not the desired rotation. I had it originally set to Vector3.forward.
+                // Change Vector3.up if it'pickupsound not the desired rotation. I had it originally set to Vector3.forward.
                 rotatableObject.transform.Rotate(Vector3.forward * rotationSpeed * Time.deltaTime);
             }
         }
