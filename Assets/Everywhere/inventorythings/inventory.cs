@@ -16,7 +16,12 @@ public class inventory : MonoBehaviour
     [SerializeField] private GameObject player;
     [SerializeField] private Vector3 dispos;
     private int curfreeinx = 0;
-    private int cci = 0;
+
+    public System.Action<item> dropHandler;
+    public void RefreshSlots(){showumages();showamounts();}
+    public int cci = 0;
+    public item SelectedItem => inv!=null && cci<inv.Length ? inv[cci] : null;
+
 
     private void Awake()
     {
@@ -26,7 +31,8 @@ public class inventory : MonoBehaviour
     private void Update()
     {
         chooseindex();
-        if (drop.action.IsPressed() && inv[cci] != null)
+        if(dropHandler!=null && Keyboard.current!=null && Keyboard.current.qKey.wasPressedThisFrame && SelectedItem)dropHandler(SelectedItem);
+        if (dropHandler==null && drop.action.IsPressed() && inv[cci] != null)
         {
             it_remove(inv[cci]);
         }
@@ -35,9 +41,9 @@ public class inventory : MonoBehaviour
     public void it_add(item i)
     {
         findfreeindex();
-        if (checkfreeindex())
+        int a = ininv(i);
+        if (checkfreeindex() || a>=0)
         {
-            int a = ininv(i);
             if (a != -1)
             {
                 inv[a].amount += i.amount;
@@ -62,7 +68,9 @@ public class inventory : MonoBehaviour
         int a = ininv(i);
         if(a != -1)
         {
-            inv[a].gameObject.SetActive(true);
+            inv[a].invslot = 10;
+            if(inv[a].mr)inv[a].mr.enabled = true;
+            inv[a].interact = true;
             inv[a].gameObject.transform.position = player.transform.position + dispos;
             inv[a] = null;
             showumages();
@@ -112,11 +120,22 @@ public class inventory : MonoBehaviour
         }
     }
 
-    private int ininv(item it)
+    public int ininv(item it)
     {
         for(int i =0; i<inv.Length; i++)
         {
             if(inv[i] != null && it.data == inv[i].data)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+    public int ininv(itemdata it)
+    {
+        for(int i =0; i<inv.Length; i++)
+        {
+            if(inv[i] != null && it == inv[i].data)
             {
                 return i;
             }
@@ -167,7 +186,7 @@ public class inventory : MonoBehaviour
 
     private void chooseindex()
     {
-        for(int i = 0; i < nums.Count; i++)
+        for(int i = 0; i < nums.Count && i < inv.Length; i++)
         {
             if (nums[i].action.IsPressed())
             {

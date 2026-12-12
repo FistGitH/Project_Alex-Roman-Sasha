@@ -4,15 +4,27 @@ using UnityEngine.InputSystem;
 public class item : MonoBehaviour
 {
     [SerializeField] public inventory theinv;
+    [SerializeField] private AudioSource source;
+    [SerializeField] private AudioClip pickupsound;
     public string pltag;
 
     [Header ("Inventory")]
     [SerializeField] public itemdata data;
     [SerializeField] public int amount;
 
-    private bool iteractable = false;
+    protected bool iteractable = false;
+    public int invslot = 10;
+
+    public MeshRenderer mr;
+    public bool interact = true;
 
 
+    private void Awake()
+    {
+        mr = GetComponent<MeshRenderer>();
+        source = GetComponent<AudioSource>();
+        source.generator = pickupsound;
+    }
     private void Update()
     {
         if(iteractable && Keyboard.current.eKey.isPressed)
@@ -24,12 +36,15 @@ public class item : MonoBehaviour
     public void pickup()
     {
         theinv.it_add(gameObject.GetComponent<item>());
-        gameObject.SetActive(false);
+        source.Play();
+        mr.enabled = false;
+        iteractable = false;
+        interact = false;
     }
 
     private void OnCollisionEnter(Collision collision)
     {
-        if(collision.gameObject.tag == pltag)
+        if(collision.gameObject.tag == pltag && interact)
         {
             iteractable = true;
         }

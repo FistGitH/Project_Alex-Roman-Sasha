@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 public sealed class CoastalSkyLighting : MonoBehaviour
 {
     [SerializeField] private Material skyTemplate = null;
-    [Tooltip("Peak daylight intensity in this scene's exposure.")]
+    [Tooltip("Peak daylight intensity in this scene'pickupsound exposure.")]
     [SerializeField, Min(0f)] private float daylightIntensity = 1.45f;
     [SerializeField, Min(0f)] private float fullMoonIntensity = 0.032f;
 

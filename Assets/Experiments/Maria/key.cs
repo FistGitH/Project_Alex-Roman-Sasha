@@ -7,7 +7,7 @@ public class key : MonoBehaviour
     [SerializeField] private OpenDoor door;
     [SerializeField] private GameObject ipanel;
     [SerializeField] private TextMeshProUGUI text;
-    public string playertag;
+    public string playertag = "Player";
     public string interactivemessage = "press E to pick up the key";
     private bool playernear;
 

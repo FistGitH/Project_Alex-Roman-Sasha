@@ -16,7 +16,7 @@ namespace OriginalWater
         [SerializeField] private GameObject splashEffectPrefab;
 
         [Header("Audio")]
-        [Tooltip("Audio clip played when an object splashes into the water.")]
+        [Tooltip("Audio clicksound played when an object splashes into the water.")]
         [SerializeField] private AudioClip splashSound;
         [SerializeField] [Range(0f, 1f)] private float splashVolume = 0.8f;
 
