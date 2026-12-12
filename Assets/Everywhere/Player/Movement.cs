@@ -62,7 +62,7 @@ public class Movement : MonoBehaviour
     [SerializeField] private float ladderForce = 30f;
 
     private bool isOnLadder;
-    private ConstantForce constantForce;
+    private ConstantForce ladderConstantForce;
     private Vector3 ladderNormal;
 
     [Header("Camera")]
@@ -175,11 +175,11 @@ public class Movement : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
-        constantForce = GetComponent<ConstantForce>();
+        ladderConstantForce = GetComponent<ConstantForce>();
 
-        if (constantForce != null)
+        if (ladderConstantForce != null)
         {
-            constantForce.enabled = false;
+            ladderConstantForce.enabled = false;
         }
     }
 
@@ -913,9 +913,9 @@ public class Movement : MonoBehaviour
             ladderNormal =
                 -other.transform.forward;
 
-            if (constantForce != null)
+            if (ladderConstantForce != null)
             {
-                constantForce.enabled =
+                ladderConstantForce.enabled =
                     true;
             }
         }
@@ -942,9 +942,9 @@ public class Movement : MonoBehaviour
         {
             isOnLadder = false;
 
-            if (constantForce != null)
+            if (ladderConstantForce != null)
             {
-                constantForce.enabled =
+                ladderConstantForce.enabled =
                     false;
             }
         }

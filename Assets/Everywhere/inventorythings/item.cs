@@ -23,7 +23,7 @@ public class item : MonoBehaviour
     {
         mr = GetComponent<MeshRenderer>();
         source = GetComponent<AudioSource>();
-        source.generator = pickupsound;
+        source.clip = pickupsound;
     }
     private void Update()
     {

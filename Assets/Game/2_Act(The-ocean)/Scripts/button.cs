@@ -20,9 +20,9 @@ public class button : MonoBehaviour
     {
         if(source != null)
         {
-            if(clicksound != null && source.generator == null)
+            if(clicksound != null && source.clip == null)
             {
-                source.generator = clicksound;
+                source.clip = clicksound;
             }
         }
     }
