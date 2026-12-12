@@ -1045258,7 +1045258,7 @@ MonoBehaviour:
   relaySound: {fileID: 8300000, guid: d138e3723c233a24593f81c7342dcb2c, type: 3}
   deckPlate: {fileID: 2100000, guid: 8cf50265ea7d4d70aff96421541c8f71, type: 2}
   bulkheadSteel: {fileID: 2100000, guid: 5a6046969be64299b116df1858e44f93, type: 2}
-  deckSections: {fileID: 0}
+  deckSections: {fileID: 2141090617467094915, guid: e966a428473eac642bf9917c5e9dcef5, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
