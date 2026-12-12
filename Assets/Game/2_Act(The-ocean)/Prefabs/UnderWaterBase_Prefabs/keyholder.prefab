@@ -240,10 +240,13 @@ MonoBehaviour:
   gk: {fileID: -5022094478181422764}
   ipanel: {fileID: 0}
   text: {fileID: 0}
+  source: {fileID: 0}
+  clicksound: {fileID: 8300000, guid: 75e733d88126a114e97edf7669d64482, type: 3}
   playertag: Player
   message1: press E to press the button
   message2: button needs fixing
   openable: 1
+  playernear: 0
 --- !u!1 &1388495214835365288
 GameObject:
   m_ObjectHideFlags: 0
