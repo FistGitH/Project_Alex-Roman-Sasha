@@ -51,7 +51,6 @@ public sealed partial class ShipChapter : MonoBehaviour
     void Start()
     {
         bag=FindFirstObjectByType<inventory>();
-        LayoutHotbar();
         eyes=player.GetComponentInChildren<Camera>();
         if(!eyes)eyes=Camera.main;
         body=player.GetComponent<Rigidbody>();
@@ -78,6 +77,8 @@ public sealed partial class ShipChapter : MonoBehaviour
         hiss=Sound("Pressure bleed",.75f,420,.95f);
         bloodTime=-20; InitSurvival();
         nextKnock=Time.time+15;
+        if(resumeAfterDeath==null && CampaignSave.Continuing && !string.IsNullOrEmpty(CampaignSave.Data.ship))
+            resumeAfterDeath=ReadBlackout(CampaignSave.Data.ship);
         if(resumeAfterDeath!=null)
         {
             blackoutSave=resumeAfterDeath;
@@ -116,7 +117,8 @@ public sealed partial class ShipChapter : MonoBehaviour
     bool Store(item it)
     {
         if(System.Array.IndexOf(bag.inv,null)<0 && !System.Array.Exists(bag.inv,slot=>slot && slot.data==it.data)){Say("Inventory full. Drop a spare item first.");return false;}
-        bag.it_add(it);it.gameObject.SetActive(false);return true;
+        if (!bag.TryAdd(it)) return false;
+        it.gameObject.SetActive(false);return true;
     }
     void Consume(Gear g)
     {
@@ -166,6 +168,7 @@ public sealed partial class ShipChapter : MonoBehaviour
                 StartCoroutine(Death(true));
         }
     }
+    public bool CanInspect => artReady && !busy && !hidden && !packOpen && !offHand && !stalker.InDuct(body.position);
     bool artReady=>art!=null&&stalker&&bag;
     bool Available(Target p)
     {
@@ -257,7 +260,7 @@ public sealed partial class ShipChapter : MonoBehaviour
         for(float t=0;t<1;t+=Time.deltaTime/.18f){
             if(busy || hidden){target.t.position=home;yield break;}
             if(arms[1]!=null && arms[1].wrist)
-                target.t.position=Vector3.Lerp(home,arms[1].wrist.position,Mathf.SmoothStep(0,1,t));
+                target.t.position=Vector3.Lerp(home,arms[1].middleKnuckle.position-eyes.transform.right*.027f+eyes.transform.forward*.024f,Mathf.SmoothStep(0,1,t));
             yield return null;
         }
         target.t.position=home;
@@ -400,6 +403,44 @@ public sealed partial class ShipChapter : MonoBehaviour
         public readonly List<Gear> inventory=new List<Gear>();
         public readonly List<(Gear gear,Vector3 at,int count)> loose=new List<(Gear,Vector3,int)>();
     }
+    [System.Serializable] sealed class SaveEntry
+    {
+        public int slot,count;
+        public Gear gear;
+        public Vector3 at;
+    }
+    [System.Serializable] sealed class ShipSave
+    {
+        public Vector3 position,insulation;
+        public float charge;
+        public bool lightOn,pack;
+        public List<Vector3> opened;
+        public List<Gear> inventory;
+        public List<SaveEntry> items=new();
+    }
+    void WriteBlackout(Blackout b){
+        var s=new ShipSave{position=b.position,insulation=b.insulation,charge=b.charge,lightOn=b.lightOn,
+            pack=b.pack,opened=new List<Vector3>(b.opened),inventory=b.inventory};
+        foreach(var entry in b.storage)s.items.Add(new SaveEntry{gear=entry.gear,slot=entry.slot,count=entry.amount});
+        foreach(var entry in b.loose)s.items.Add(new SaveEntry{gear=entry.gear,at=entry.at,slot=-1,count=entry.count});
+        CampaignSave.Data.ship=JsonUtility.ToJson(s);
+        CampaignSave.Write();
+    }
+    Blackout ReadBlackout(string json){
+        try{
+            var s=JsonUtility.FromJson<ShipSave>(json);
+            if(s==null||s.inventory==null||s.items==null||s.opened==null)return null;
+            var b=new Blackout{position=s.position,insulation=s.insulation,charge=s.charge,lightOn=s.lightOn,pack=s.pack};
+            b.opened.UnionWith(s.opened);
+            foreach(var gear in s.inventory){if(!catalog.ContainsKey(gear))return null;b.inventory.Add(gear);}
+            foreach(var x in s.items){
+                if(!catalog.ContainsKey(x.gear)||x.count<1||x.slot>=storage.Length)return null;
+                if(x.slot<0)b.loose.Add((x.gear,x.at,x.count));
+                else b.storage.Add((x.slot,x.gear,x.count));
+            }
+            return b;
+        }catch(System.ArgumentException){return null;}
+    }
     Blackout blackoutSave;
     static Blackout resumeAfterDeath;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -419,6 +460,7 @@ public sealed partial class ShipChapter : MonoBehaviour
             if(target.pickup && target.t.gameObject.activeSelf)
                 foreach(var pair in catalog)
                     if(target.pickup.data==pair.Value) blackoutSave.loose.Add((pair.Key,target.t.position,target.pickup.amount));
+        WriteBlackout(blackoutSave);
     }
 
     IEnumerator RestoreBlackout()
@@ -427,7 +469,7 @@ public sealed partial class ShipChapter : MonoBehaviour
         LockPlayer();bag.enabled=false;
         body.position=blackoutSave.position;
         cable.gameObject.SetActive(false);jam.gameObject.SetActive(false);
-        valve.localRotation=Quaternion.Euler(0,0,270);
+        SetPressure(270);
         LampState(indicatorPressure,true);
         strip.position=blackoutSave.insulation;strip.gameObject.SetActive(true);
         foreach(var lamp in legacyLights.GetComponentsInChildren<Light>(true))

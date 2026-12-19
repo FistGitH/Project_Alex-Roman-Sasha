@@ -239,6 +239,7 @@ public class MissionManager : MonoBehaviour
         );
 
         PlayerPrefs.Save();
+        if(CampaignSave.Data.scene=="TheLand_Scene")CampaignSave.Write();
     }
 
     private void LoadProgress()
@@ -248,6 +249,8 @@ public class MissionManager : MonoBehaviour
 
         string id = PlayerPrefs.GetString(CurrentMissionIDKey);
 
+        // Old apartment saves after cooking used to require two light switches.
+        if (id == "land.near" || id == "land.far") id = "land.eat";
         MissionData mission = FindMissionByID(id);
 
         if (mission == null)
@@ -281,6 +284,14 @@ public class MissionManager : MonoBehaviour
         ) == 1;
 
         missions.Add(currentMission);
+
+        // A save between completing a step and starting the next must resume on a playable step.
+        if (currentMission.completed || currentMission.currentAmount >= Mathf.Max(1, mission.requiredAmount))
+        {
+            currentMission = null;
+            StartMission(mission != lastMission && mission.nextMission ? mission.nextMission : firstMission);
+            return;
+        }
 
         Debug.Log(
             "[Mission] Loaded: " +
@@ -339,7 +350,7 @@ public class MissionManager : MonoBehaviour
         StartMission(firstMission);
     }
 
-    public void ClearSave()
+    public static void ClearSave()
     {
         PlayerPrefs.DeleteKey(CurrentMissionIDKey);
         PlayerPrefs.DeleteKey(CurrentMissionAmountKey);

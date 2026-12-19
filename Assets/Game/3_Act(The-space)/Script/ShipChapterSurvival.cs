@@ -116,6 +116,8 @@ public sealed partial class ShipChapter
             light.color=Color.Lerp(light.color,light.transform.position.z>0?new Color(.82f,.90f,1):new Color(1,.89f,.76f),.42f);
             if(light.type==LightType.Spot){light.shadows=LightShadows.Soft;light.shadowStrength=.8f;}
         }
+        var kit = GameObject.Find("Crew equipment table");
+        if(kit)TaskLight(kit.transform.position+Vector3.up*.92f,new Color(.72f,.89f,1));
         TaskLight(benchPosition,new Color(1,.86f,.69f));
         TaskLight(rotor.position,new Color(.83f,.90f,1));
         var medbay=transform.Find("MEDBAY | fittings");
@@ -163,9 +165,7 @@ public sealed partial class ShipChapter
         effects.PlayOneShot(clothSound,.55f);
         yield return new WaitForSeconds(.85f);
         if(!roll || !Selected(Gear.Bandage) || busy || wounds==0)yield break;
-        bool last=roll.amount==1;
         bag.it_remove(roll,1);
-        if(last){roll.gameObject.SetActive(false);Destroy(roll.gameObject);}
         wounds--;bloodTime=Time.time-2;Say("Bandage applied.");
     }
     void DrawInjury(float w,float h)
@@ -177,7 +177,7 @@ public sealed partial class ShipChapter
             GUI.DrawTexture(new Rect(w*1.12f,-h*.16f,-w*.31f,h*.83f),bloodMask);
             GUI.color=old;
         }
-        if(Selected(Gear.Torch)||LeftTorch)GUI.Box(new Rect(w-232,h-61,216,39),"FLASHLIGHT   "+Mathf.CeilToInt(100*battery/MaxCharge)+(LeftTorch?"%   [RMB]":"%   [LMB]"));
-        else if(Selected(Gear.Bandage))GUI.Box(new Rect(w-232,h-61,216,39),"BANDAGE   [LMB] Apply");
+        if(Selected(Gear.Torch)||LeftTorch)InstrumentPanel(new Rect(w-274,h-67,254,46),"FLASHLIGHT   "+Mathf.CeilToInt(100*battery/MaxCharge)+(LeftTorch?"%   [RMB]":"%   [LMB]"));
+        else if(Selected(Gear.Bandage))InstrumentPanel(new Rect(w-274,h-67,254,46),"BANDAGE   [LMB] Apply");
     }
 }

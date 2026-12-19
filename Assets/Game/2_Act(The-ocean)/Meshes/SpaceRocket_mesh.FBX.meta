@@ -8,7 +8,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Corvette-F3
-    second: {fileID: 2100000, guid: aa1e936803633064facac17fa9620e73, type: 2}
+    second: {fileID: 2100000, guid: c29095f1dfa2fce4bb9aa0b39baee0ad, type: 2}
   materials:
     importMaterials: 1
     materialName: 0

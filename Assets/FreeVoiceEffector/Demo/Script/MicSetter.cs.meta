@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 6ba13b5d24d34924f82ce3e2027b06db
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 279262
+  packageName: Free Voice Effector
+  packageVersion: 1.0.0
+  assetPath: Assets/FreeVoiceEffector/Demo/Script/MicSetter.cs
+  uploadId: 651435

@@ -14,6 +14,9 @@ public class ButtonEffect : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     private void Awake()
     {
         audioSource = GetComponent<AudioSource>();
+        if (!audioSource) audioSource = gameObject.AddComponent<AudioSource>();
+        hoverScale = Vector3.one * 1.025f;
+        pressedScale = Vector3.one * .99f;
     }
 
     public void OnPointerEnter(PointerEventData eventData)

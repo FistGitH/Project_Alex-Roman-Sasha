@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 49cd0c301bbd2451c95f6850cb4609ea
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 24100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 279262
+  packageName: Free Voice Effector
+  packageVersion: 1.0.0
+  assetPath: Assets/FreeVoiceEffector/Mixer/EffectMixer.mixer
+  uploadId: 651435

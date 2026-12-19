@@ -3,59 +3,29 @@ using System.Collections.Generic;
 
 public sealed partial class ShipChapter
 {
-    sealed class Arm
-    {
-        public Transform upper,elbow,wrist;
-        public readonly List<Transform> fingers=new List<Transform>();
-        public readonly List<Quaternion> open=new List<Quaternion>();
-        public float upperLength,lowerLength;
-        public Quaternion wristBind,upperBind,elbowBind;
-        public Transform middleKnuckle,indexKnuckle,pinkyKnuckle,cuff;
-        public float brace;
-    }
-    readonly Arm[] arms=new Arm[2];
+    readonly FirstPersonArm[] arms = new FirstPersonArm[2];
     Transform handRig,heldTorch,heldRoll;
+    readonly Transform[] rimSegments=new Transform[8];
+    readonly Transform[] wheelGrips=new Transform[2];
+    float wheelWeight,wheelApproach;
     float reachStart,reachLength,coverGrip;
     bool useBoth;
+    Light ductBounce;
     Vector3 reachPoint,coverPoint;
 
     void BuildHands()
     {
         if(!armsModel)return;
-        handRig=Instantiate(armsModel,eyes.transform).transform;
-        handRig.localPosition=Vector3.zero;handRig.localRotation=Quaternion.identity;
-        var animator=handRig.GetComponent<Animator>();if(animator)animator.enabled=false;
-        for(int i=0;i<2;i++){
-            string side=i==0?".L":".R";
-            var a=arms[i]=new Arm();
-            a.upper=Child(handRig.gameObject,"Arm_1"+side);
-            a.elbow=Child(handRig.gameObject,"Arm_2"+side);
-            a.wrist=Child(handRig.gameObject,"Hand_1"+side);
-            if(!a.upper || !a.elbow || !a.wrist){handRig.gameObject.SetActive(false);return;}
-            a.wristBind=a.wrist.localRotation;a.upperBind=a.upper.localRotation;a.elbowBind=a.elbow.localRotation;
-            a.middleKnuckle=Child(handRig.gameObject,"Finger_3_1"+side);
-            a.indexKnuckle=Child(handRig.gameObject,"Finger_2_1"+side);
-            a.pinkyKnuckle=Child(handRig.gameObject,"Finger_5_1"+side);
-            if(i==0){
-                float span=Vector3.Distance(a.upper.position,a.elbow.position)+Vector3.Distance(a.elbow.position,a.wrist.position);
-                handRig.localScale*=.62f/Mathf.Max(span,.001f);
-            }
-            a.upperLength=Vector3.Distance(a.upper.position,a.elbow.position);
-            a.lowerLength=Vector3.Distance(a.elbow.position,a.wrist.position);
-            a.cuff=art.Rod(eyes.transform,"Suit wrist seal",Vector3.zero,Vector3.up*.067f,.107f,art.rubber);
-            foreach(var finger in a.wrist.GetComponentsInChildren<Transform>())
-                if(finger.name.StartsWith("Finger_") && finger.name.EndsWith(side)){
-                    a.fingers.Add(finger);a.open.Add(finger.localRotation);
-                }
-        }
-        foreach(var skin in handRig.GetComponentsInChildren<SkinnedMeshRenderer>()){
-            skin.updateWhenOffscreen=true;
-            skin.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-            var mats=skin.sharedMaterials;
-            for(int i=0;i<mats.Length;i++)
-                mats[i]=Finish(mats[i] && mats[i].name.StartsWith("Hand")?handAlbedo:armAlbedo);
-            skin.sharedMaterials=mats;
-        }
+        handRig = FirstPersonArm.Bind(armsModel, eyes.transform, arms, Finish(armAlbedo), Finish(handAlbedo), art.rubber);
+        if (!handRig) return;
+        ductBounce = new GameObject("Reflected torch light").AddComponent<Light>();
+        ductBounce.transform.SetParent(eyes.transform,false);
+        ductBounce.transform.localPosition=new Vector3(0,.068f,.08f);
+        ductBounce.type=LightType.Point;
+        ductBounce.range=.79f;
+        ductBounce.color=new Color(.94f,.78f,.66f);
+        ductBounce.shadows=LightShadows.None;
+        ductBounce.enabled=false;
         heldTorch=art.Group("Flashlight grip",Vector3.zero,eyes.transform);
         var model=art.FitModel(heldTorch,torchPrefab,Vector3.one*.30f,Vector3.zero,true);
         var filter=model.GetComponentInChildren<MeshFilter>();
@@ -93,12 +63,19 @@ public sealed partial class ShipChapter
         if(!eyes || !bag || !artReady)return;
         if(wounds==2 && !busy && !hidden)
             eyes.transform.rotation*=Quaternion.Euler(.42f*Mathf.Sin(Time.time*1.35f),0,.85f*Mathf.Sin(Time.time*.93f));
+        if(ductBounce)ductBounce.enabled=false;
         if(!handRig || !handRig.gameObject.activeSelf || !heldTorch)return;
         if(offHand && System.Array.IndexOf(bag.inv,offHand)<0)offHand=null;
         bool crawling=!hidden && !busy && stalker.InDuct(body.position) && eyes.transform.position.y-body.position.y<1.38f;
         bool carrying=!hidden && !busy && !packOpen && !crawling;
         if(crawling){
-            torch.transform.localPosition=new Vector3(.10f,-.05f,.12f);
+            ductBounce.enabled=torch.enabled;
+            ductBounce.intensity=torch.intensity*.012f;
+            // Mount the beam above the hands while crawling. Retract before a closed grille.
+            var origin = eyes.transform.position + eyes.transform.up*.055f;
+            float depth = Physics.Raycast(origin,eyes.transform.forward,out var grille,.42f,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) ? Mathf.Max(.02f,grille.distance-.055f) : .42f;
+            torch.transform.position=origin+eyes.transform.forward*depth;
             torch.transform.localRotation=Quaternion.identity;
         }
         bool torchInHand=(Selected(Gear.Torch)||LeftTorch) && carrying;
@@ -116,12 +93,11 @@ public sealed partial class ShipChapter
             var a=arms[i];float side=i==0?-1:1;
             item held=carrying?(i==0?offHand:(offHand!=bag.SelectedItem?bag.SelectedItem:null)):null;
             DisplayProp(i,held);
-            a.upper.localRotation=a.upperBind;a.elbow.localRotation=a.elbowBind;
             Vector3 shoulder=eye.TransformPoint(new Vector3(side*.205f,-.235f,-.105f));
-            Vector3 rest=held?new Vector3(side*.18f,-.15f,.34f):new Vector3(side*.225f,-.225f,.32f);
+            Vector3 rest=held?new Vector3(side*.18f,-.15f,.34f):new Vector3(side*.213f,-.235f,.352f);
             float swing=Mathf.Sin(stride+i*Mathf.PI)*gait;
             rest+=held?new Vector3(0,.006f*swing,.008f*swing):
-                new Vector3(.022f*swing,.045f*swing+.027f*gait,.103f*swing);
+                new Vector3(.016f*swing,.037f*swing+.022f*gait,.068f*swing);
             rest.y+=.007f*Mathf.Sin(Time.time*2+i);
             Vector3 wrist=eye.TransformPoint(rest);
             var lateral=Vector3.ProjectOnPlane(eye.right,Vector3.up).normalized*side;
@@ -142,48 +118,18 @@ public sealed partial class ShipChapter
                     center+new Vector3(.068f*Mathf.Cos(turn),.040f*Mathf.Sin(turn),-.06f);
                 wrist=Vector3.Lerp(wrist,eye.TransformPoint(action),Mathf.Clamp01(reach*2.5f));
             }
-            var dir=(wrist-shoulder).normalized;
-            float distance=Mathf.Clamp(Vector3.Distance(wrist,shoulder),.09f,a.upperLength+a.lowerLength-.001f);
-            float along=(a.upperLength*a.upperLength-a.lowerLength*a.lowerLength+distance*distance)/(2*distance);
-            var pole=Vector3.ProjectOnPlane(eye.right*side-eye.up,dir).normalized;
-            var elbow=shoulder+dir*along+pole*Mathf.Sqrt(Mathf.Max(0,a.upperLength*a.upperLength-along*along));
-            a.upper.position=shoulder;
-            a.upper.rotation=Quaternion.FromToRotation(a.elbow.position-shoulder,elbow-shoulder)*a.upper.rotation;
-            a.elbow.rotation=Quaternion.FromToRotation(a.wrist.position-a.elbow.position,shoulder+dir*distance-a.elbow.position)*a.elbow.rotation;
-            a.wrist.localRotation=a.wristBind;
-            if(a.middleKnuckle){
-                var forearm=(a.wrist.position-a.elbow.position).normalized;
-                bool grip=torchInHand && i==torchSide;
-                if(a.indexKnuckle && a.pinkyKnuckle){
-                    var thumb=Vector3.ProjectOnPlane(a.indexKnuckle.position-a.pinkyKnuckle.position,forearm);
-                    var desired=Vector3.ProjectOnPlane(Vector3.Lerp(-eye.right*side+eye.up*.35f,eye.up,grip?1:a.brace),forearm);
-                    float roll=Vector3.SignedAngle(thumb,desired,forearm);
-                    a.elbow.rotation=Quaternion.AngleAxis(Mathf.Clamp(roll,-55,55),forearm)*a.elbow.rotation;
-                }
-                var aim=crawling?eye.forward+eye.up*.28f:grip?eye.forward-eye.right*side*.32f:Vector3.Lerp(eye.forward-eye.up*.17f,dir,Mathf.Max(extension,coverGrip));
-                var aligned=Quaternion.FromToRotation(a.middleKnuckle.position-a.wrist.position,aim)*a.wrist.rotation;
-                a.wrist.rotation=Quaternion.RotateTowards(a.wrist.rotation,aligned,grip?24:18);
+            if(wheelGrips[i])
+            {
+                // In between strokes the palms skim above the rim instead of
+                // dropping all the way back to their walking pose.
+                var hover=valve.position+eye.right*side*.407f+valve.forward*.159f;
+                wrist=Vector3.Lerp(wrist,hover,wheelApproach);
             }
-            var wristAxis=(a.wrist.position-a.elbow.position).normalized;
-            a.cuff.SetPositionAndRotation(a.wrist.position-wristAxis*.018f,Quaternion.FromToRotation(Vector3.up,wristAxis));
-            float curl=torchInHand && i==torchSide?.72f:Mathf.Clamp01(.15f+(time>.48f?extension*.31f:0)+coverGrip*.52f);
-            curl=Mathf.Lerp(curl,0,a.brace);
-            for(int j=0;j<a.fingers.Count;j++)
-                a.fingers[j].localRotation=a.open[j]*Quaternion.Euler(0,0,side*curl*16);
-            // The imported fingers are already curled. Straighten along the back of the hand
-            // when unoccupied, keeping the thumb on its own anatomical axis.
-            if(a.middleKnuckle && (!held || crawling)){
-                var alongHand=(a.middleKnuckle.position-a.wrist.position).normalized;
-                foreach(var finger in a.fingers){
-                    if(finger.name.StartsWith("Finger_1_") || finger.childCount==0)continue;
-                    var child=finger.GetChild(0);
-                    var current=child.position-finger.position;
-                    if(current.sqrMagnitude<.000001f)continue;
-                    var target=Quaternion.FromToRotation(current,alongHand)*finger.rotation;
-                    finger.rotation=Quaternion.RotateTowards(finger.rotation,target,crawling?50f:28f);
-                }
-            }
-            if(props[i])props[i].SetPositionAndRotation(a.wrist.position+eye.forward*.082f+eye.up*.028f,eye.rotation*Quaternion.Euler(12,side*18,0));
+            bool grip = held || (torchInHand && i == torchSide);
+            float curl = grip ? .72f : Mathf.Clamp01(.15f + gait*.19f + swing*.055f + (time > .48f ? extension * .51f : 0) + coverGrip * .52f);
+            a.Pose(eye, shoulder, wrist, side, grip, crawling, held, Mathf.Max(extension, coverGrip), curl,
+                anchored:wheelGrips[i],rim:wheelGrips[i],pressure:wheelWeight);
+            if(props[i])props[i].SetPositionAndRotation(a.middleKnuckle.position-eye.right*side*.029f+eye.forward*.023f,eye.rotation*Quaternion.Euler(12,side*18,0));
             if(i==1 && dressing)heldRoll.SetPositionAndRotation(a.wrist.position+eye.forward*.05f,eye.rotation*Quaternion.Euler(0,0,time*280));
             if(i==torchSide && torchInHand)
             {

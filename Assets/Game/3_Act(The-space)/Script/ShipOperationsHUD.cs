@@ -3,24 +3,30 @@ using UnityEngine;
 public sealed partial class ShipChapter
 {
     static readonly Color Instrument=new Color(.025f,.055f,.065f,.95f);
-    static readonly Color Signal=new Color(.38f,.84f,.82f);
+    static readonly Color Signal=HorrorUI.Signal;
+    static GUIStyle instrumentType;
     static void Fill(Rect r,Color color){var old=GUI.color;GUI.color=color;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=old;}
     static void InstrumentPanel(Rect r,string heading){
-        Fill(r,Instrument);Fill(new Rect(r.x,r.y,3,r.height),Signal);
-        GUI.Label(new Rect(r.x+16,r.y+7,r.width-32,r.height-12),heading);
+        HorrorUI.DrawFrame(r);
+        instrumentType ??= new GUIStyle(GUI.skin.label) { wordWrap = true };
+        instrumentType.normal.textColor = HorrorUI.Paper;
+        instrumentType.fontSize = r.height <= 50 ? 15 : 18;
+        instrumentType.alignment = r.height > 100 ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft;
+        float height = r.height > 100 ? 34 : r.height - 8;
+        CampaignText.Label(new Rect(r.x+16,r.y+4,r.width-32,height),heading,instrumentType);
     }
     void DrawOperations(float w,float h){
         float impact=Mathf.Clamp01(1-(Time.time-impactTime)/.72f);
         if(impact>0)Fill(new Rect(0,0,w,h),new Color(.83f,.77f,.60f,impact*.16f));
         var incident=IncidentText();
-        if(incident!=null && console==ConsoleMode.Deck)InstrumentPanel(new Rect(16,78,610,42),incident+incidentBearing);
+        if(incident!=null && console==ConsoleMode.Deck)InstrumentPanel(new Rect(20,100,650,56),incident+incidentBearing);
         if(alert!=null)InstrumentPanel(new Rect(w*.5f-210,h*.68f,420,42),alert);
         if(console==ConsoleMode.Deck)return;
         var panel=new Rect(w*.17f,h*.12f,w*.66f,h*.7f);
         if(console==ConsoleMode.EVA){
             Fill(new Rect(0,0,w,h*.045f),Instrument);Fill(new Rect(0,h*.95f,w,h*.05f),Instrument);
-            GUI.Label(new Rect(w*.32f,h*.90f,w*.6f,30),"WASD   Thrusters      SPACE / CTRL   Ascend / descend");
-            InstrumentPanel(new Rect(16,75,375,45),"EVA   /   "+Mathf.CeilToInt(suitAir)+" pickupsound     TETHER   "+Vector3.Distance(eyes.transform.position,tether).ToString("0.0")+" / 10 m");
+            CampaignText.Label(new Rect(w*.32f,h*.90f,w*.6f,30),"WASD   Thrusters      SPACE / CTRL   Ascend / descend");
+            InstrumentPanel(new Rect(16,75,375,45),"EVA   /   "+Mathf.CeilToInt(suitAir)+" s     TETHER   "+Vector3.Distance(eyes.transform.position,tether).ToString("0.0")+" / 10 m");
             return;
         }
         if(console==ConsoleMode.Pulse){
@@ -31,7 +37,7 @@ public sealed partial class ShipChapter
             GUI.DrawTexture(new Rect(mid-18,y-18,36,36),heartGlyph);GUI.color=Signal;
             GUI.DrawTextureWithTexCoords(new Rect(mid-18-(caughtLeft?0:1-left)*190,y-18,18,36),heartGlyph,new Rect(0,0,.5f,1));
             GUI.DrawTextureWithTexCoords(new Rect(mid+(caughtRight?0:1-right)*190,y-18,18,36),heartGlyph,new Rect(.5f,0,.5f,1));
-            GUI.color=old;GUI.Label(new Rect(mid-120,y+30,270,32),"LMB     /     MATCH THE PULSE     /     RMB     "+passes+" / 3");return;
+            GUI.color=old;CampaignText.Label(new Rect(mid-120,y+30,270,32),"LMB     /     MATCH THE PULSE     /     RMB     "+passes+" / 3");return;
         }
         InstrumentPanel(panel,console==ConsoleMode.Cameras?"SECURITY   /   "+videoViews[channel].name:
             console==ConsoleMode.Radar?"FLIGHT CONTROL   /   COLLISION RADAR":"COMMUNICATIONS   /   CARRIER LOCK");
@@ -53,7 +59,7 @@ public sealed partial class ShipChapter
             Fill(new Rect(inner.x+.685f*inner.width,y-10,.09f*inner.width,20),new Color(.1f,.42f,.38f));
             Fill(new Rect(inner.x+radioDial*inner.width,y-18,3,36),Color.white);
         }
-        GUI.Label(new Rect(inner.x,inner.yMax+9,inner.width,35),console==ConsoleMode.Cameras?"A / D   Switch camera       ESC   Disconnect":
-            console==ConsoleMode.Radar?"A / D   Dodge       "+Mathf.CeilToInt(20-radarTime)+" pickupsound":"A / D   Tune       E   Confirm       ESC   Disconnect");
+        CampaignText.Label(new Rect(inner.x,inner.yMax+9,inner.width,35),console==ConsoleMode.Cameras?"A / D   Switch camera       Backspace   Disconnect":
+            console==ConsoleMode.Radar?"A / D   Dodge       "+Mathf.CeilToInt(20-radarTime)+" s":"A / D   Tune       E   Confirm       Backspace   Disconnect");
     }
 }

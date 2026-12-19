@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 4663bab7e237142dab6bbc08e23d077d
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 279262
+  packageName: Free Voice Effector
+  packageVersion: 1.0.0
+  assetPath: Assets/FreeVoiceEffector/Prefabs/FreeVoiceEffectManager.prefab
+  uploadId: 651435

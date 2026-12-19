@@ -41,14 +41,14 @@ public class SubmarineController : MonoBehaviour
     [SerializeField] private bool lightsOnAtStart = true;
 
     [Header("Урон от акулы")]
-    [SerializeField, Min(1)] private int hitsToDie = 4;
+    private const int hitsToDie = 5;
     private int sharkHits;
     public bool IsDead { get; private set; }
     public int HitsRemaining => Mathf.Max(0, hitsToDie - sharkHits);
 
     public void TakeSharkHit()
     {
-        if (IsDead || !isActiveAndEnabled) return;
+        if (IsDead || !isActiveAndEnabled || ScenePassage.Busy) return;
         sharkHits++;
         Debug.Log($"Акула протаранила лодку: {sharkHits}/{hitsToDie}", this);
         if (sharkHits < hitsToDie) return;
@@ -73,6 +73,56 @@ public class SubmarineController : MonoBehaviour
     private Vector3 cameraStartPosition;
     private Quaternion cameraStartRotation;
     private bool cameraInitialized;
+    private Vector3 chasePosition;
+    private Quaternion chaseRotation;
+    private Renderer[] hull;
+    private FieldHands helm;
+    private bool firstPerson;
+
+    public void SetHelm(FieldHands hands)
+    {
+        helm = hands;
+        cockpitCamera = hands.transform;
+        chasePosition = referenceOffset * new Vector3(0, 2.85f, -6.4f);
+        chaseRotation = referenceOffset * Quaternion.Euler(16, 0, 0);
+        // The imported model has its lights on the tail, facing away from travel.
+        if (headlights != null)
+        {
+            foreach (var light in headlights)
+            {
+                if (!light) continue;
+                float side = Vector3.Dot(light.transform.position - transform.position, movementReference.right) < 0 ? -1 : 1;
+                light.transform.position = movementReference.TransformPoint(new Vector3(.69f * side, -.12f, .98f));
+                light.transform.rotation = movementReference.rotation * Quaternion.Euler(6, side * 6, 0);
+                bool spot = light.type == LightType.Spot;
+                light.intensity = spot ? 86f : .45f;
+                light.range = spot ? 48f : 3.2f;
+                light.color = new Color(.73f, .91f, 1f);
+            }
+        }
+        hull = System.Array.FindAll(GetComponentsInChildren<MeshRenderer>(),
+            r => (r.name == "Body" || r.name == "Glass") && r.enabled);
+        cameraInitialized = true;
+        SetView(true);
+    }
+
+    private void SetView(bool inside)
+    {
+        firstPerson = inside;
+        foreach (var panel in hull) panel.enabled = !inside;
+        helm.ShowCockpit(inside);
+        cameraStartPosition = inside ? referenceOffset * new Vector3(0, .14f, .14f) : chasePosition;
+        cameraStartRotation = inside ? referenceOffset : chaseRotation;
+        ResetCamera();
+    }
+
+    public void FaceDock(Vector3 position)
+    {
+        var direction = Vector3.ProjectOnPlane(position - body.position, Vector3.up);
+        if (direction.sqrMagnitude < 1) return;
+        body.rotation = Quaternion.LookRotation(direction) * Quaternion.Inverse(referenceOffset);
+        SyncRotation();
+    }
 
     private float bobPhase;
     private bool lightsOn;
@@ -174,6 +224,7 @@ public class SubmarineController : MonoBehaviour
                 (keyboard.eKey.isPressed ? 1f : 0f) -
                 (keyboard.qKey.isPressed ? 1f : 0f);
 
+            if (helm && keyboard.cKey.wasPressedThisFrame) SetView(!firstPerson);
             if (keyboard.lKey.wasPressedThisFrame)
                 SetLights(!lightsOn);
         }

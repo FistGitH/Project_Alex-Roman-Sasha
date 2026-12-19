@@ -1,4 +1,3 @@
-using System.Collections;
 using TMPro;
 using UnityEngine;
 
@@ -13,195 +12,55 @@ public class MissionUI : MonoBehaviour
     [Header("Animation")]
     [SerializeField] private RectTransform uiObject;
 
-    [SerializeField] private float moveDistance = 500f;
-    [SerializeField] private float moveDuration = 1f;
-
+    private TMP_Text readout;
 
     private void OnEnable()
     {
-        if (MissionManager.Instance == null)
-            return;
-
-
-        MissionManager.Instance.OnMissionChanged += UpdateMission;
-        MissionManager.Instance.OnProgressChanged += UpdateProgress;
-        MissionManager.Instance.OnMissionCompleted += MissionCompleted;
+        if (!readout)
+        {
+            readout = HorrorUI.Objective(GetComponentInParent<Canvas>(), "Current objective");
+            if (!uiObject.TryGetComponent(out CanvasGroup original))
+                original = uiObject.gameObject.AddComponent<CanvasGroup>();
+            original.alpha = 0;
+            original.blocksRaycasts = false;
+        }
+        readout.transform.parent.gameObject.SetActive(true);
+        var manager = MissionManager.Instance;
+        if (!manager) return;
+        manager.OnMissionChanged += UpdateMission;
+        manager.OnProgressChanged += UpdateProgress;
+        manager.OnMissionCompleted += MissionCompleted;
+        if (manager.HasMission()) UpdateMission(manager.GetCurrentMission());
     }
-
-
 
     private void OnDisable()
     {
-        if (MissionManager.Instance == null)
-            return;
-
-
-        MissionManager.Instance.OnMissionChanged -= UpdateMission;
-        MissionManager.Instance.OnProgressChanged -= UpdateProgress;
-        MissionManager.Instance.OnMissionCompleted -= MissionCompleted;
+        if (readout) readout.transform.parent.gameObject.SetActive(false);
+        var manager = MissionManager.Instance;
+        if (!manager) return;
+        manager.OnMissionChanged -= UpdateMission;
+        manager.OnProgressChanged -= UpdateProgress;
+        manager.OnMissionCompleted -= MissionCompleted;
     }
-
-
-
-    private void Start()
-    {
-        MissionAnimation();
-
-        if (completedText != null)
-            completedText.gameObject.SetActive(false);
-
-
-        if (MissionManager.Instance != null &&
-            MissionManager.Instance.HasMission())
-        {
-            UpdateMission(
-                MissionManager.Instance.GetCurrentMission()
-            );
-
-
-            UpdateProgress(
-                MissionManager.Instance.GetCurrentAmount(),
-                MissionManager.Instance.GetRequiredAmount()
-            );
-        }
-    }
-
-
-
-
-
-    // ===============================
-    // Œ¡ÕŒ¬À≈Õ»≈ Ã»——»»
-    // ===============================
-
 
     private void UpdateMission(MissionData mission)
     {
-        MissionAnimation();
-
-        if (mission == null)
-            return;
-
-
+        if (!mission) return;
         titleText.text = mission.title;
-
         descriptionText.text = mission.description;
-
-
-
-        if (completedText != null)
-            completedText.gameObject.SetActive(false);
+        UpdateProgress(MissionManager.Instance.GetCurrentAmount(), mission.requiredAmount);
     }
-
-
-
-
-
-    // ===============================
-    // œ–Œ√–≈——
-    // ===============================
-
 
     private void UpdateProgress(int current, int required)
     {
-        MissionAnimation();
-
-        if (progressText == null)
-            return;
-
-
-        progressText.text =
-            current + " / " + required;
+        string count = required > 1 ? $"    {current} / {required}" : "";
+        if (progressText) progressText.text = count;
+        readout.text = $"<color=#77DED8>{titleText.text}{count}</color>\n<size=80%>{descriptionText.text}</size>";
     }
-
-
-
-
-
-    // ===============================
-    // «¿¬≈–ÿ≈Õ»≈
-    // ===============================
-
 
     private void MissionCompleted(MissionData mission)
     {
-        MissionAnimation();
-
-        if (completedText == null)
-            return;
-
-
-
-        completedText.text =
-            "Mission Completed!";
-
-
-        completedText.gameObject.SetActive(true);
+        if (completedText) completedText.text = mission.title;
+        readout.text = mission.title + "    /    Complete";
     }
-
-    private void MissionAnimation()
-    {
-        StartCoroutine(MissionAnimationCoroutine());
-    }
-    private IEnumerator MissionAnimationCoroutine()
-    {
-        Vector2 startPosition = uiObject.anchoredPosition;
-
-        // Õ‡ÒÍÓÎ¸ÍÓ ‚Ô‡‚Ó
-        Vector2 rightPosition = startPosition + new Vector2(moveDistance, 0f);
-
-        // ¬œ–¿¬Œ
-        float elapsed = 0f;
-
-        while (elapsed < moveDuration)
-        {
-            elapsed += Time.deltaTime;
-
-            float progress = elapsed / moveDuration;
-
-            // Smooth easing
-            progress = Mathf.SmoothStep(0f, 1f, progress);
-
-            uiObject.anchoredPosition = Vector2.LerpUnclamped(
-                startPosition,
-                rightPosition,
-                progress
-            );
-
-            yield return null;
-        }
-
-        // ‘ËÍÒËÛÂÏ ÔÓÁËˆË˛ ÒÔ‡‚‡
-        uiObject.anchoredPosition = rightPosition;
-
-        // œ‡ÛÁ‡
-        yield return new WaitForSeconds(2f);
-
-        // ¬À≈¬Œ
-        elapsed = 0f;
-
-        while (elapsed < moveDuration)
-        {
-            elapsed += Time.deltaTime;
-
-            float progress = elapsed / moveDuration;
-
-            // Smooth easing
-            progress = Mathf.SmoothStep(0f, 1f, progress);
-
-            uiObject.anchoredPosition = Vector2.LerpUnclamped(
-                rightPosition,
-                startPosition,
-                progress
-            );
-
-            yield return null;
-        }
-
-        // ¬ÓÁ‚‡˘‡ÂÏ ÚÓ˜ÌÓ Ì‡ ÏÂÒÚÓ
-        uiObject.anchoredPosition = startPosition;
-    }
-
-
-
 }

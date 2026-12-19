@@ -1,0 +1,402 @@
+Play|Играть|Spielen
+Continue|Продолжить|Fortsetzen
+Settings|Настройки|Einstellungen
+Audio|Звук|Ton
+Reset|Сбросить|Zurücksetzen
+Brightness|Яркость|Helligkeit
+Mouse|Мышь|Maus
+Camera|Камера|Kamera
+Other|Прочее|Sonstiges
+Volume|Громкость|Lautstärke
+Missions|Задания|Aufgaben
+Low|Низкое|Niedrig
+Medium|Среднее|Mittel
+High|Высокое|Hoch
+Cinematic|Кино|Kino
+LAND|СУША|LAND
+OCEAN|ОКЕАН|OZEAN
+ORBIT|ОРБИТА|ORBIT
+Audio settings|Звук и управление|Ton und Steuerung
+Resume|Продолжить|Fortsetzen
+Field journal|Дневник|Tagebuch
+Return to lobby|В главное меню|Zum Hauptmenü
+MASTER|ОБЩАЯ|GESAMT
+MUSIC|МУЗЫКА|MUSIK
+SOUND EFFECTS|ЭФФЕКТЫ|EFFEKTE
+Language|Язык|Sprache
+Field of view|Угол обзора|Sichtfeld
+Subtitles|Субтитры|Untertitel
+On|Вкл.|Ein
+Off|Выкл.|Aus
+Paused|Пауза|Pause
+Arrow keys + Enter|Стрелки и Enter|Pfeiltasten + Enter
+Back to pause menu|Назад к паузе|Zurück zum Pausenmenü
+page torn out|страница вырвана|Seite fehlt
+JOURNAL RESTORED|ДНЕВНИК ВОССТАНОВЛЕН|TAGEBUCH VOLLSTÄNDIG
+DEEP STATION|ПОДВОДНАЯ БАЗА|TIEFSEESTATION
+LAUNCH ARCHIVE|АРХИВ ЗАПУСКА|STARTARCHIV
+SOUND MIX|НАСТРОЙКИ|OPTIONEN
+FIELD LOG|ЖУРНАЛ|PROTOKOLL
+Only the torn edge remains.|Остался лишь обрывок.|Nur ein Fetzen ist übrig.
+Search the service bays for a survey record.|Поищите записи в технических отсеках.|Suche in den Wartungsräumen nach Aufzeichnungen.
+Press F during the launch sequence to save the recording.|Нажмите F во время запуска ракеты, чтобы сохранить запись.|Drücke beim Raketenstart F, um die Aufnahme zu sichern.
+Drag a level or use Left and Right.|Перетащите ползунок или нажмите стрелки влево и вправо.|Ziehe den Regler oder nutze die Pfeiltasten.
+Master affects the entire game. Music and effects are adjusted separately.|Общая громкость влияет на всю игру. Музыку и эффекты можно настроить отдельно.|Musik und Effekte lassen sich unabhängig von der Gesamtlautstärke regeln.
+Recovered pages|Найдено страниц|Gefundene Seiten
+of 5|из 5|von 5
+The game is paused. Returning to the lobby ends this scene. Collected records are saved.|Игра приостановлена. При выходе сцена завершится. Записи сохранятся.|Das Spiel pausiert. Die Rückkehr ins Menü beendet die Szene. Aufzeichnungen bleiben erhalten.
+The signal|Сигнал|Das Signal
+Pressure test|Испытание давлением|Drucktest
+Transfer order|Приказ о перевозке|Transportbefehl
+Cargo manifest|Грузовая ведомость|Frachtliste
+Cabin recording|Запись из кабины|Kabinenaufnahme
+We shut down the sonar. The pulse came back anyway, in groups of three. It was coming from inside the intake.|Мы отключили сонар. Импульсы всё равно вернулись, по три за раз. Источник был внутри водозаборника.|Wir schalteten das Sonar ab. Trotzdem kamen die Impulse wieder, immer drei auf einmal. Sie kamen aus dem Einlass.
+The sample survived decompression. When the technician spoke, the membrane moved to the rhythm of her voice.|Образец пережил декомпрессию. Когда техник заговорила, мембрана задвигалась в такт её голосу.|Die Probe überstand die Dekompression. Als die Technikerin sprach, bewegte sich die Membran im Takt ihrer Stimme.
+The director ordered us to seal the specimen in a ballast cartridge. It leaves for orbit with the next supply flight.|Директор приказал запечатать образец в балластном картридже. Следующий грузовой рейс доставит его на орбиту.|Der Direktor ließ uns die Probe in einer Ballastpatrone versiegeln. Sie fliegt mit dem nächsten Transport ins All.
+One unlisted cartridge, loaded at the deep station. Somewhere between the airlock and the cargo bay, the seal went missing.|На глубинной станции погрузили неучтённый картридж. Между шлюзом и грузовым отсеком пропала пломба.|Eine nicht registrierte Patrone von der Tiefseestation. Zwischen Schleuse und Frachtraum verschwand das Siegel.
+The recorder caught the director asking to come in. We had already left Earth. The voice came from the other side of the vent.|На записи директор просит впустить его. Мы уже покинули Землю. Голос раздавался за вентиляционной решёткой.|Auf der Aufnahme bittet der Direktor um Einlass. Wir hatten die Erde längst verlassen. Die Stimme kam aus dem Lüftungsschacht.
+RECORD SAVED|ЗАПИСЬ СОХРАНЕНА|AUFNAHME GESICHERT
+Recover flight record|Сохранить запись|Aufnahme sichern
+Wash your face|Умойтесь|Gesicht waschen
+Wash your face at the bathroom sink.|Умойтесь у раковины в ванной.|Wasch dich am Waschbecken im Bad.
+Wash face|Умыться|Waschen
+Bedroom light|Свет в спальне|Schlafzimmerlicht
+Use the wall switch closest to the bed.|Нажмите выключатель у кровати.|Drücke den Schalter am Bett.
+Hall light|Свет в прихожей|Flurlicht
+Use the second wall switch farther down the hall.|Нажмите второй выключатель в конце коридора.|Betätige den zweiten Schalter am Ende des Flurs.
+Get dressed|Оденьтесь|Anziehen
+Put on your clothes at the wardrobe.|Переоденьтесь у шкафа.|Zieh dich am Schrank an.
+Put on work suit|Надеть костюм|Anzug anziehen
+Breakfast ingredients|Продукты для завтрака|Zutaten
+Take two eggs from the fridge.|Возьмите два яйца из холодильника.|Hol zwei Eier aus dem Kühlschrank.
+Open fridge and take eggs|Достать яйца из холодильника|Eier aus dem Kühlschrank holen
+Find a frying pan|Найдите сковороду|Pfanne suchen
+Pull out the drawer beside the stove.|Откройте ящик рядом с плитой.|Öffne die Schublade neben dem Herd.
+Take frying pan|Взять сковороду|Pfanne nehmen
+Breakfast|Завтрак|Frühstück
+Fry the eggs on the stove.|Поджарьте яйца на плите.|Brate die Eier auf dem Herd.
+Fry eggs|Поджарить яйца|Eier braten
+Sit down|Сядьте за стол|Hinsetzen
+Have breakfast at the kitchen island.|Позавтракайте за кухонным столом.|Frühstücke an der Kücheninsel.
+Sit down and eat|Сесть и поесть|Hinsetzen und essen
+Car keys|Ключи от машины|Autoschlüssel
+Pick up the keys next to the plate.|Возьмите ключи рядом с тарелкой.|Nimm die Schlüssel neben dem Teller.
+Take car keys|Взять ключи|Schlüssel nehmen
+Go out|Выйдите из дома|Haus verlassen
+Go down three floors. Open the green EXIT door.|Спуститесь на три этажа. Откройте зелёную дверь EXIT.|Geh drei Etagen hinunter. Öffne die grüne EXIT-Tür.
+Before leaving|Перед выходом|Vor dem Verlassen
+Finish getting ready first.|Сначала закончите сборы.|Mach dich zuerst fertig.
+Private apartment. EXIT one floor down.|Чужая квартира. Выход этажом ниже.|Privatwohnung. Ausgang eine Etage tiefer.
+Private apartment. EXIT|Чужая квартира. Этажей до выхода|Privatwohnung. Ausgang
+floors down.|вниз.|Etagen tiefer.
+Leave for work|Уехать на работу|Zur Arbeit
+Hold [E] to Unlock|Удерживайте [E], чтобы отпереть|[E] zum Entriegeln halten
+Press [E] to Open|[E] Открыть|[E] Öffnen
+Opened|Открыто|Geöffnet
+Door is Locked|Дверь заперта|Tür verschlossen
+Press [E] to turn the lamp on/off|[E] Включить или выключить свет|[E] Licht umschalten
+Turn|Вращать|Drehen
+Tilt|Наклонить|Kippen
+Release|Отпустить|Loslassen
+Throw|Бросить|Werfen
+Inspect|Осмотреть|Ansehen
+Mug|Кружка|Tasse
+Glass|Стакан|Glas
+Folder|Папка|Mappe
+Journal|Журнал|Heft
+Complete|Готово|Erledigt
+Reach your car|Подойдите к машине|Geh zum Auto
+Press [E] beside the car to get in.|Нажмите [E] рядом с машиной, чтобы сесть.|Drücke neben dem Auto [E] zum Einsteigen.
+Drive to work|Поездка на работу|Fahrt zur Arbeit
+Continue straight|Езжайте прямо|Geradeaus
+Turn left|Поверните налево|Links abbiegen
+Turn right|Поверните направо|Rechts abbiegen
+LEFT|НАЛЕВО|LINKS
+RIGHT|НАПРАВО|RECHTS
+PARK|ПАРКОВКА|PARKEN
+TURN LEFT NOW|СЕЙЧАС НАЛЕВО|JETZT LINKS
+TURN RIGHT NOW|СЕЙЧАС НАПРАВО|JETZT RECHTS
+80 MAX|ДО 80|MAX. 80
+BRAKE ASSIST|ПОМОЩЬ ТОРМОЗА|BREMSASSISTENT
+STOP ON RED|СТОП НА КРАСНЫЙ|BEI ROT HALTEN
+Stay inside solid lines|Не пересекайте сплошную|Volllinie nicht überfahren
+Slow down|Снизьте скорость|Langsamer
+Return to your lane|Вернитесь в свою полосу|Zurück in die Spur
+Solid line violation|Пересечение сплошной|Volllinie überfahren
+First warning|Предупреждение|Erste Warnung
+Return to your lane and slow down|В свою полосу, сбавьте скорость|Spur halten und bremsen
+Missed turn|Пропустили поворот|Abbiegung verpasst
+Go back to the first junction|Вернитесь на первый перекрёсток|Zur ersten Kreuzung zurück
+Red light violation|Проезд на красный|Rotlichtverstoß
+Speeding|Превышение скорости|Zu schnell
+Pull over for the patrol.|Остановитесь у обочины.|Fahr für die Polizei rechts ran.
+Under arrest|Вы задержаны|Festgenommen
+The drive will restart.|Поездка начнётся заново.|Die Fahrt beginnt von vorn.
+Parking at work|Парковка у офиса|Parken am Büro
+Arrived at work|Вы на работе|Am Ziel
+Park at work|Припаркуйтесь у офиса|Am Büro parken
+Enter the marked parking area|Заедьте в отмеченную зону|In die markierte Parkzone fahren
+View|Камера|Ansicht
+Harbour Coffee|Кафе у порта|Hafencafé
+Coffee|Кофе|Kaffee
+Tea|Чай|Tee
+coffee|кофе|Kaffee
+tea|чай|Tee
+Barista|Бариста|Barista
+One|Один|Einmal
+coming up.|уже готовлю.|kommt sofort.
+Hey! Watch the pavement!|Эй! Осторожно на тротуаре!|Hey! Pass auf dem Gehweg auf!
+What are you doing?!|Ты что творишь?!|Was machst du da?!
+Hey, easy!|Эй, полегче!|He, langsam!
+Check the cargo crates. The sub needs three parts.|Поищи у ящиков. Нужны три детали.|Sieh bei den Kisten nach. Es fehlen drei Teile.
+Morning. Heading down to the docks?|Доброе утро. В порт едешь?|Morgen. Auf dem Weg zum Hafen?
+Mind the lights. Patrols are out early.|Следи за светофорами. Патрули уже вышли.|Pass auf die Ampeln auf. Die Polizei ist schon da.
+Talk|Поговорить|Reden
+Reception|Приёмная|Empfang
+Speak with the coordinator.|Поговорите с координатором.|Sprich mit der Koordinatorin.
+Coordinator|Координатор|Koordination
+The director needs you. Take the east door on the right, by the windows.|Вас ждёт директор. Пройдите в правую дверь восточного крыла у окон.|Der Direktor erwartet dich. Nimm die rechte Tür im Ostflügel bei den Fenstern.
+Director|Директор|Direktor
+Our receivers picked up a pulse on the ocean floor.|Приёмники засекли импульс на дне океана.|Unsere Empfänger melden einen Impuls vom Meeresboden.
+Same coordinates every time. Nothing on the charts.|Всегда одни координаты. На картах там ничего нет.|Immer dieselben Koordinaten. Auf den Karten ist dort nichts.
+Take the sub from the pier. Find out what's transmitting.|Возьмите субмарину на пирсе. Узнайте, что подаёт сигнал.|Nimm das U-Boot am Pier. Finde die Quelle des Signals.
+Speak to the director|Поговорить с директором|Mit dem Direktor reden
+Leave for the pier|Отправиться на пирс|Zum Pier aufbrechen
+Open door|Открыть дверь|Tür öffnen
+Power relay box|Силовое реле|Leistungsrelais
+Ballast valve|Балластный клапан|Ballastventil
+Coolant elbow|Патрубок охлаждения|Kühlmittelbogen
+Receiving bay|Зона приёмки|Warenannahme
+Cargo apron|Грузовая площадка|Ladeplatz
+Quayside stores|Склад у причала|Hafenlager
+ahead|впереди|vorne
+behind|сзади|hinten
+left|слева|links
+right|справа|rechts
+Take|Взять|Nehmen
+Submarine repairs|Ремонт субмарины|U-Boot-Reparatur
+Connect power relay|Подключите реле|Relais verbinden
+Fit ballast valve|Установите клапан|Ventil einsetzen
+Seal coolant line|Уплотните патрубок|Kühlleitung abdichten
+Hold|Удерживайте|Halten
+All parts collected|Все детали собраны|Alle Teile gefunden
+Submarine hatch|Люк субмарины|U-Boot-Luke
+Submarine ready|Субмарина готова|U-Boot bereit
+Press [E] at the hatch to cast off.|Нажмите [E] у люка, чтобы отплыть.|Drücke an der Luke [E] zum Ablegen.
+SONAR|СОНАР|SONAR
+BASE|БАЗА|BASIS
+RED: SHARK|АКУЛА|HAI
+Enter the marked docking zone|Войдите в зону стыковки|Zur markierten Andockzone
+Hold depth|Держите глубину|Tiefe halten
+Descend|Погружение|Abtauchen
+Ascend|Всплытие|Auftauchen
+Beacon behind you - turn with Q / E|Маяк сзади. Разворот Q / E|Boje hinter dir. Mit Q / E wenden
+Hull|Корпус|Rumpf
+Lights|Фары|Licht
+BASE DOCK|ДОК БАЗЫ|BASISDOCK
+BEACON|МАЯК|BOJE
+Follow the service corridor. Look for an unlocked door.|Идите по служебному коридору. Ищите открытую дверь.|Folge dem Wartungsgang. Suche eine offene Tür.
+Return to launch generator|Вернитесь к генератору|Zurück zum Startgenerator
+Repair matching switch|Почините выключатель|Schalter reparieren
+Collect tools|Взять инструменты|Werkzeug holen
+Take power tile|Взять модуль|Modul nehmen
+Activate switch|Нажать кнопку|Schalter drücken
+Retrieve access card|Взять пропуск|Zugangskarte holen
+Equip tool|Выберите инструмент|Werkzeug wählen
+to repair switch|для ремонта|zur Reparatur
+Launch power|Питание запуска|Startstrom
+installed|установлено|installiert
+carried|с собой|dabei
+Install generator tile|Установить модуль|Modul einsetzen
+Find a generator tile in the base.|Найдите модуль генератора на базе.|Suche ein Generatormodul in der Basis.
+Take access card|Взять пропуск|Zugangskarte nehmen
+Inventory full|Инвентарь заполнен|Inventar voll
+Take repair tools|Взять инструменты|Werkzeug nehmen
+Take generator tile|Взять модуль генератора|Generatormodul nehmen
+Activate release|Снять блокировку|Entriegeln
+Repair switch|Починить выключатель|Schalter reparieren
+Select repair tools|Выберите инструменты|Werkzeug wählen
+Find repair tools for this switch.|Найдите инструменты для этой кнопки.|Suche Werkzeug für diesen Schalter.
+SURVEY|ОТЧЁТ|BERICHT
+SECTOR|СЕКТОР|SEKTOR
+RESTRICTED|СЕКРЕТНО|VERTRAULICH
+Collect survey record|Взять запись|Bericht nehmen
+What the hell are you doing in SPACE?!|Какого чёрта ты делаешь в КОСМОСЕ?!|Was zum Teufel machst du im ALL?!
+All right. Forget it.|Ладно. Забудь.|Schon gut. Vergiss es.
+We got you a line to the people at NASA.|Соединяю тебя с НАСА.|Ich verbinde dich mit der NASA.
+Relax. They will tell you what to do.|Спокойно. Они скажут, что делать.|Ganz ruhig. Sie sagen dir, was zu tun ist.
+Uh... probably.|Ну... наверное.|Äh ... hoffentlich.
+INCOMING CALL|ВХОДЯЩИЙ ВЫЗОВ|ANRUF
+BOSS|ШЕФ|CHEF
+Answer|Ответить|Annehmen
+Connection lost.|Связь прервана.|Verbindung verloren.
+Open passage hatch|Открыть люк|Luke öffnen
+Take field backpack|Взять рюкзак|Rucksack nehmen
+FIELD BACKPACK|РЮКЗАК|RUCKSACK
+7 SLOTS|7 ЯЧЕЕК|7 FÄCHER
+QUICK SLOTS|БЫСТРЫЙ ДОСТУП|SCHNELLZUGRIFF
+Drag to move|Перетащите предмет|Zum Verschieben ziehen
+E to close|E закрыть|E schließen
+Cable spool|Катушка кабеля|Kabelrolle
+Terminal clamps|Клеммы|Klemmen
+Power jumper|Перемычка|Strombrücke
+Contact plate|Контактная пластина|Kontaktplatte
+Insulator case|Корпус изолятора|Isoliergehäuse
+Contact block|Контактный блок|Kontaktblock
+Flashlight|Фонарик|Taschenlampe
+Battery|Батарейка|Batterie
+Bandage|Бинт|Verband
+FLASHLIGHT|ФОНАРЬ|LAMPE
+BATTERY|БАТАРЕЯ|BATTERIE
+BANDAGE|БИНТ|VERBAND
+Drop a spare item first.|Сначала выбросьте лишнее.|Lege zuerst etwas ab.
+Backpack equipped. E opens storage when away from an interaction.|Рюкзак надет. Вдали от предметов нажмите E, чтобы открыть его.|Rucksack angelegt. Abseits von Objekten mit E öffnen.
+BOTH ZONES VENT TOGETHER. Manual purge requires the operator to hold the release in the airlock.|ОБА ОТСЕКА РАЗГЕРМЕТИЗИРУЮТСЯ. Удерживайте рычаг в шлюзе.|BEIDE BEREICHE WERDEN ENTLÜFTET. Hebel in der Schleuse festhalten.
+CABIN OCCUPIED  ·  Manual purge available.|КАБИНА ЗАНЯТА · Доступен сброс давления.|KABINE BESETZT · Entlüftung verfügbar.
+Airlock interlock engaged.|Шлюз заблокирован.|Schleuse verriegelt.
+Power jumper assembled.|Перемычка собрана.|Strombrücke fertig.
+Contact block live. The test buzzer is carrying down the corridor.|Блок под напряжением. Зуммер слышен во всём коридоре.|Kontaktblock aktiv. Der Summer hallt durch den Gang.
+Bring the jumper and the contact block.|Принесите перемычку и блок.|Hol Strombrücke und Kontaktblock.
+stowed.|в рюкзаке.|verstaut.
+Select slot, then LMB.|Выберите ячейку, затем ЛКМ.|Fach wählen, dann LMT.
+Suit torn. Two hits remaining.|Костюм порван. Осталось два удара.|Anzug beschädigt. Noch zwei Treffer.
+Critical breach. One more hit will kill you.|Критическое повреждение. Ещё один удар смертелен.|Kritischer Schaden. Der nächste Treffer ist tödlich.
+Checkpoint restored. Recover the jumper from the airlock.|Контрольная точка загружена. Заберите перемычку из шлюза.|Kontrollpunkt geladen. Hol die Strombrücke aus der Schleuse.
+Flight control. We see your pod. The cell is good, but the dock is dead.|Центр управления. Видим вашу капсулу. Батарея исправна, но док обесточен.|Flugkontrolle hier. Wir sehen die Kapsel. Batterie intakt, Dock ohne Strom.
+Build a jumper on the workshop bench. Connect it at the airlock.|Соберите перемычку в мастерской и подключите её в шлюзе.|Bau eine Strombrücke in der Werkstatt und schließ sie an der Schleuse an.
+Equalize the pressure in hydroponics. Then run a load test at Power Control.|Выровняйте давление в гидропонике. Затем проверьте нагрузку в энергоотсеке.|Gleiche den Druck in der Hydroponik aus. Starte dann den Lasttest in der Energiezentrale.
+See the yellow lever outside the hatch? Manual launch. Leave it alone unless somebody is already inside.|Видите жёлтый рычаг снаружи люка? Ручной пуск. Не трогайте, пока внутри никого нет.|Der gelbe Hebel vor der Luke startet manuell. Nur ziehen, wenn schon jemand drin ist.
+If the bus fails, you can divert it to purge. Both compartments will lose pressure.|При отказе шины можно включить сброс. Оба отсека потеряют давление.|Fällt die Stromschiene aus, kannst du beide Abteile entlüften.
+Confirm you copy. Hello?|Подтвердите приём. Слышите?|Bitte bestätigen. Hallo?
+UPLINK LOST|СВЯЗЬ ПОТЕРЯНА|VERBINDUNG ABGEBROCHEN
+Hydroponics fire door jammed. The extraction ducts connect Showers and Hydroponics.|Дверь гидропоники заклинило. Идите по вентиляции из душевой.|Brandschutztür klemmt. Der Lüftungsschacht führt von den Duschen zur Hydroponik.
+Pressure equalized. Hydroponics fire door released.|Давление выровнено. Дверь гидропоники открыта.|Druck ausgeglichen. Tür zur Hydroponik entriegelt.
+Checkpoint saved. Main bus lost. Recover the jumper from the airlock. Move quietly. E to hide in lockers or drums.|Игра сохранена. Шина отключена. Заберите перемычку в шлюзе. Тише! E — спрятаться в шкафу или бочке.|Gespeichert. Strom ausgefallen. Hol die Brücke aus der Schleuse. Leise! E zum Verstecken in Schränken oder Fässern.
+CABIN OCCUPIED. Normal launch is armed. The outside lever can seal and purge both compartments.|КАБИНА ЗАНЯТА. Пуск готов. Наружный рычаг изолирует оба отсека и сбросит давление.|KABINE BESETZT. Start bereit. Der Außenhebel versiegelt und entlüftet beide Abteile.
+MANUAL PURGE|РУЧНОЙ СБРОС|MANUELLE ENTLÜFTUNG
+CABIN AND AIRLOCK|КАБИНА И ШЛЮЗ|KABINE UND SCHLEUSE
+Two life signs lost.  ·  Capsule still docked.|Два биосигнала потеряны. Капсула в доке.|Zwei Lebenszeichen erloschen. Kapsel noch angedockt.
+NORMAL LAUNCH|ШТАТНЫЙ ПУСК|NORMALSTART
+HARNESS LOCKED|РЕМНИ ЗАСТЁГНУТЫ|GURTE EINGERASTET
+Crew signal lost.  ·  Automatic launch continues.|Сигнал экипажа потерян. Автозапуск продолжается.|Besatzungssignal verloren. Automatischer Start läuft weiter.
+Inspect the lifeboat controls in the port airlock.|Осмотрите пульт капсулы в шлюзе левого борта.|Prüfe die Kapselsteuerung in der Backbordschleuse.
+Incoming call from NASA|Вызов НАСА|Anruf der NASA
+Cargo Bay: find a cable spool.|Найдите катушку кабеля в грузовом отсеке.|Suche eine Kabelrolle im Frachtraum.
+Workshop: take the terminal clamps.|Заберите клеммы в мастерской.|Hol die Klemmen aus der Werkstatt.
+Assemble the jumper at the workshop bench.|Соберите перемычку на верстаке.|Baue die Strombrücke an der Werkbank.
+Fit the power jumper at the port airlock.|Установите перемычку в левом шлюзе.|Setze die Brücke in der Backbordschleuse ein.
+Crouch through the Showers duct to Hydroponics. Open the valve.|Присядьте и проберитесь по вентиляции из душевой в гидропонику. Откройте клапан.|Krieche von den Duschen durch den Schacht zur Hydroponik. Öffne das Ventil.
+Run the launch test in the engine room beyond Power Control.|Запустите проверку в машинном отделении за энергоотсеком.|Starte den Test im Maschinenraum hinter der Energiezentrale.
+Return to the airlock and recover the jumper.|Вернитесь в шлюз за перемычкой.|Hole die Brücke aus der Schleuse zurück.
+Laboratory: recover a contact plate.|Найдите контактную пластину в лаборатории.|Hol die Kontaktplatte im Labor.
+Workshop salvage table: find the insulator case.|Найдите корпус изолятора на столе в мастерской.|Suche das Isoliergehäuse auf dem Tisch in der Werkstatt.
+Assemble the contact block at the bench.|Соберите контактный блок на верстаке.|Baue den Kontaktblock an der Werkbank.
+Reconnect the jumper and block to the emergency bus at the airlock.|Подключите перемычку и блок к аварийной шине в шлюзе.|Schließe Brücke und Block an den Notstrom in der Schleuse an.
+Cabin occupied. Board the pod or hold the yellow purge lever outside.|Кабина занята. Войдите в капсулу или удерживайте жёлтый рычаг снаружи.|Kabine besetzt. Steig ein oder halte draußen den gelben Hebel.
+SUIT  /  2 HITS LEFT|КОСТЮМ / 2 УДАРА|ANZUG / 2 TREFFER
+SUIT  /  1 HIT LEFT|КОСТЮМ / 1 УДАР|ANZUG / 1 TREFFER
+Hidden   /   Mouse to look   /   [E] Leave cover|В укрытии / Мышь — осмотр / [E] Выйти|Versteckt / Maus zum Umsehen / [E] Verlassen
+Hold E to purge both compartments|Удерживайте E для сброса давления|E halten, um beide Räume zu entlüften
+Backpack|Рюкзак|Rucksack
+Left hand|Левая рука|Linke Hand
+SUIT DAMAGED|КОСТЮМ ПОВРЕЖДЁН|ANZUG BESCHÄDIGT
+SUIT SIGNAL LOST|СИГНАЛ ПОТЕРЯН|SIGNAL VERLOREN
+Airlock controls|Пульт шлюза|Schleusensteuerung
+Manual release|Ручной сброс|Manuell entriegeln
+Pilot seat|Кресло пилота|Pilotensitz
+Emergency bus|Аварийная шина|Notstrom
+Fabrication bench|Верстак|Werkbank
+Equalization valve|Клапан давления|Druckventil
+Launch load test|Проверка нагрузки|Lasttest
+Cargo sorting table|Сортировочный стол|Sortiertisch
+Laboratory sample table|Стол образцов|Probentisch
+Workshop salvage table|Стол запчастей|Ersatzteiltisch
+Crew equipment table|Снаряжение экипажа|Ausrüstung
+Read pressure schematic|Изучить схему давления|Druckplan lesen
+CRYO STORAGE|КРИОКАМЕРА|KRYOLAGER
+CARGO BAY|ГРУЗОВОЙ ОТСЕК|FRACHTRAUM
+STORAGE|СКЛАД|LAGER
+ENGINE|ДВИГАТЕЛЬ|MASCHINENRAUM
+WORKSHOP|МАСТЕРСКАЯ|WERKSTATT
+LIFE SUPPORT|ЖИЗНЕОБЕСПЕЧЕНИЕ|LEBENSERHALTUNG
+AIRLOCK|ШЛЮЗ|SCHLEUSE
+PARTS STORAGE|ЗАПЧАСТИ|TEILELAGER
+ARMORY|ОРУЖЕЙНАЯ|WAFFENKAMMER
+SECURITY|ОХРАНА|SICHERHEIT
+SERVER|СЕРВЕРНАЯ|SERVERRAUM
+LABORATORY|ЛАБОРАТОРИЯ|LABOR
+MEDBAY|МЕДОТСЕК|KRANKENSTATION
+COMMS|СВЯЗЬ|FUNK
+CREW A|ЭКИПАЖ А|CREW A
+CREW B|ЭКИПАЖ Б|CREW B
+BRIDGE|МОСТИК|BRÜCKE
+NAVIGATION|НАВИГАЦИЯ|NAVIGATION
+MESS HALL|СТОЛОВАЯ|MESSE
+GALLEY|КАМБУЗ|KOMBÜSE
+QUARANTINE|КАРАНТИН|QUARANTÄNE
+SHOWERS|ДУШЕВАЯ|DUSCHEN
+HYDROPONICS|ГИДРОПОНИКА|HYDROPONIK
+CAPTAIN|КАПИТАН|KAPITÄN
+Hide in drum|Спрятаться в бочке|Im Fass verstecken
+Hide in locker|Спрятаться в шкафу|Im Schrank verstecken
+Fresh battery fitted.|Батарея заменена.|Batterie gewechselt.
+Flashlight empty. Select it and press R with a spare battery.|Фонарь разряжен. Выберите его и нажмите R при наличии батареи.|Lampe leer. Wähle sie und drücke R mit einer Ersatzbatterie.
+Bandage applied.|Повязка наложена.|Verband angelegt.
+Apply|Применить|Benutzen
+LMB|ЛКМ|LMT
+RMB|ПКМ|RMT
+Flight control|Управление полётом|Flugsteuerung
+manual helm|ручное управление|Handsteuerung
+Security|Охрана|Sicherheit
+surveillance|камеры|Überwachung
+suit lock|внешний шлюз|Anzugschleuse
+Coolant manifold|Коллектор охлаждения|Kühlverteiler
+Long range radio|Дальняя связь|Langstreckenfunk
+Contamination control|Обеззараживание|Dekontamination
+Auxiliary breakers|Автоматы питания|Sicherungen
+FORWARD PASSAGE|НОСОВОЙ КОРИДОР|VORDERER GANG
+TRANSFER DECK|ПЕРЕХОД|TRANSITDECK
+Meteor shower • Take the helm on the bridge|Метеориты • Займите штурвал на мостике|Meteore • Übernimm das Steuer auf der Brücke
+Hull breach • Collect suit at port airlock|Пробоина • Скафандр в левом шлюзе|Hüllenbruch • Anzug in der Backbordschleuse holen
+Engine room • Release E at operating pressure|Машинный отсек • Отпустите E при рабочем давлении|Maschinenraum • Bei Betriebsdruck E loslassen
+Carrier lost • Retune the receiver in Comms|Нет сигнала • Настройте приёмник в отсеке связи|Signalverlust • Empfänger im Funkraum einstellen
+Quarantine seal fault • Cycle the isolation valve|Карантин нарушен • Переключите клапан|Quarantäne undicht • Absperrventil betätigen
+Power Control • Reset breakers 2 → 1 → 3|Энергоотсек • Автоматы 2 → 1 → 3|Energiezentrale • Sicherungen 2 → 1 → 3
+Ship systems nominal.|Системы в норме.|Alle Systeme normal.
+Security camera network|Камеры наблюдения|Überwachungskameras
+Hold E to prime • Release at 65–83%|Держите E • Отпустите на 65–83%|E halten • Bei 65–83% loslassen
+Purge isolation chamber|Продуть изолятор|Isolierkammer spülen
+Press breaker keys|Нажмите клавиши|Sicherungen drücken
+Seal air coupling|Уплотнить муфту|Kupplung abdichten
+Return through suit lock|Вернуться в шлюз|Zurück zur Schleuse
+SUIT PRESSURE LOST|ПОТЕРЯ ДАВЛЕНИЯ|DRUCKVERLUST
+It passed.|Оно ушло.|Es ist vorbei.
+Thrusters|Двигатели|Schub
+Ascend / descend|Вверх / вниз|Auf / ab
+TETHER|ТРОС|LEINE
+MATCH THE PULSE|ПОПАДИ В РИТМ|IM TAKT DRÜCKEN
+FLIGHT CONTROL|УПРАВЛЕНИЕ ПОЛЁТОМ|FLUGSTEUERUNG
+COLLISION RADAR|РАДАР|KOLLISIONSRADAR
+COMMUNICATIONS|СВЯЗЬ|FUNK
+CARRIER LOCK|ЗАХВАТ СИГНАЛА|FREQUENZ
+Switch camera|Сменить камеру|Kamera wechseln
+Disconnect|Отключиться|Trennen
+Dodge|Уклоняться|Ausweichen
+Tune|Настроить|Abstimmen
+Confirm|Подтвердить|Bestätigen
+Beneath the ocean lies a forgotten secret. Follow its whispers, uncover the truth, and step into the darkness beyond the stars.|В глубинах океана скрыта забытая тайна. Следуйте за её шёпотом, раскройте правду и шагните во тьму за звёздами.|Unter dem Meer ruht ein vergessenes Geheimnis. Folge seinem Flüstern, entdecke die Wahrheit und wage dich in die Dunkelheit jenseits der Sterne.
+HOUSE BLEND|ФИРМЕННАЯ СМЕСЬ|HAUSMISCHUNG
+Espresso|Эспрессо|Espresso
+Filter|Фильтр|Filterkaffee
+LOOSE LEAF|ЛИСТОВОЙ ЧАЙ|LOSER TEE
+Black tea|Чёрный чай|Schwarztee
+POWER CONTROL|ЭНЕРГООТСЕК|ENERGIEZENTRALE
+Current objective|Текущая цель|Aktuelles Ziel
+NITRO|НИТРО|NITRO
+km/h|км/ч|km/h
+Controls|Управление|Steuerung
+Accessibility|Доступность|Barrierefreiheit
+Subtitle size|Размер субтитров|Untertitelgröße
+Camera sway|Качание камеры|Kamerabewegung
+Invert mouse|Инверсия мыши|Maus umkehren
+Save checkpoint|Сохранить прогресс|Fortschritt speichern

@@ -42,6 +42,7 @@ namespace Polyzero.ElectricCables.Editor
 
         private static void ApplyOncePerSession()
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (EditorApplication.isCompiling || EditorApplication.isUpdating)
             {
                 EditorApplication.delayCall += ApplyOncePerSession;

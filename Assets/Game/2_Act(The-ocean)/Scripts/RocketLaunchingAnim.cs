@@ -546,6 +546,11 @@ public class RocketSceneTransition : MonoBehaviour
 
     private CanvasGroup fadeGroup;
     private AudioSource musicSource;
+    float baseMusic;
+    void LateUpdate()
+    {
+        if(musicSource && !IsTransitioning)musicSource.volume=baseMusic*CampaignPause.Music;
+    }
 
     public void Initialize(AudioClip music, float volume)
     {
@@ -556,7 +561,9 @@ public class RocketSceneTransition : MonoBehaviour
         musicSource.loop = false;
         musicSource.spatialBlend = 0f;
         musicSource.clip = music;
-        musicSource.volume = volume;
+        baseMusic=volume;
+        musicSource.ignoreListenerVolume=true;
+        musicSource.volume=volume*CampaignPause.Music;
 
         GameObject canvasObject = new GameObject(
             "Fade Canvas",
@@ -637,7 +644,7 @@ public class RocketSceneTransition : MonoBehaviour
 
         while (elapsed < duration)
         {
-            elapsed += Time.unscaledDeltaTime;
+            elapsed += CampaignPause.Open ? 0 : Time.unscaledDeltaTime;
             fadeGroup.alpha = Mathf.SmoothStep(
                 0f, 1f, Mathf.Clamp01(elapsed / duration)
             );
@@ -655,7 +662,7 @@ public class RocketSceneTransition : MonoBehaviour
 
         while (elapsed < duration)
         {
-            elapsed += Time.unscaledDeltaTime;
+            elapsed += CampaignPause.Open ? 0 : Time.unscaledDeltaTime;
 
             musicSource.volume = Mathf.Lerp(
                 startVolume, 0f, Mathf.Clamp01(elapsed / duration)
@@ -684,7 +691,7 @@ public class RocketSceneTransition : MonoBehaviour
 
         while (elapsed < duration)
         {
-            elapsed += Time.unscaledDeltaTime;
+            elapsed += CampaignPause.Open ? 0 : Time.unscaledDeltaTime;
             fadeGroup.alpha = Mathf.SmoothStep(
                 1f, 0f, Mathf.Clamp01(elapsed / duration)
             );

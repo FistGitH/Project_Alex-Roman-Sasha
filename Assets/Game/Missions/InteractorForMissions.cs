@@ -378,6 +378,7 @@ public class InteractorForMissions : MonoBehaviour
             return;
 
         interacting = true;
+        FieldHands.Reach(transform.position);
 
         Debug.Log(
             "[Interactor] Starting interaction. Mode: " +

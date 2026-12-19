@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   missionID: land.cook
   title: Breakfast
-  description: Cook breakfast at the stove.
+  description: Fry the eggs on the stove.
   type: 1
   targetID: Cook
   requiredAmount: 1
-  nextMission: {fileID: 11400000, guid: e0931c504cbf45d19bc0df4362c98db5, type: 2}
+  nextMission: {fileID: 11400000, guid: d397807bf67749fd9a35f3e3dff1d1a1, type: 2}

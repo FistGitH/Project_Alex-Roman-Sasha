@@ -7,59 +7,19 @@ public class ChangeLanguage : MonoBehaviour
 {
     [SerializeField] private TMP_Dropdown languageDropdown;
 
-    private IEnumerator Start()
+    private void OnEnable()
     {
-        yield return LocalizationSettings.InitializationOperation;
-
-        // Первый запуск игры
-        if (!PlayerPrefs.HasKey("Language"))
-        {
-            PlayerPrefs.SetString("Language", "en");
-            PlayerPrefs.Save();
-        }
-
-        string lang = PlayerPrefs.GetString("Language");
-
-        LocalizationHelper.SetLanguage(lang);
-
-        switch (lang)
-        {
-            case "en":
-                languageDropdown.SetValueWithoutNotify(0);
-                break;
-
-            case "de":
-                languageDropdown.SetValueWithoutNotify(2);
-                break;
-
-            case "ru":
-                languageDropdown.SetValueWithoutNotify(1);
-                break;
-        }
-
-        languageDropdown.RefreshShownValue();
-        languageDropdown.onValueChanged.AddListener(ChangeLanguageFromDropdown);
+        if(!languageDropdown)return;
+        languageDropdown.ClearOptions();
+        languageDropdown.AddOptions(new System.Collections.Generic.List<string>(CampaignText.Names));
+        var code=PlayerPrefs.GetString("Language","en");
+        languageDropdown.SetValueWithoutNotify(code=="de"?2:code=="ru"?1:0);
+        languageDropdown.onValueChanged.AddListener(CampaignText.Choose);
+        CampaignText.Choose(languageDropdown.value);
     }
 
-    private void ChangeLanguageFromDropdown(int index)
+    private void OnDisable()
     {
-        string lang = index switch
-        {
-            0 => "en",
-            1 => "ru",
-            2 => "de",
-            _ => "en"
-        };
-
-        LocalizationHelper.SetLanguage(lang);
-
-        PlayerPrefs.SetString("Language", lang);
-        PlayerPrefs.Save();
-    }
-
-    private void OnDestroy()
-    {
-        if (languageDropdown != null)
-            languageDropdown.onValueChanged.RemoveListener(ChangeLanguageFromDropdown);
+        if(languageDropdown)languageDropdown.onValueChanged.RemoveListener(CampaignText.Choose);
     }
 }

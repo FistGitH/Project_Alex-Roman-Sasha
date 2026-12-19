@@ -65,8 +65,9 @@ public class SettingsUI : MonoBehaviour
 
         if (qualityDropdown != null)
         {
-            qualityDropdown.value =
-                SettingsManager.Instance.highQuality ? 1 : 0;
+            qualityDropdown.ClearOptions();
+            qualityDropdown.AddOptions(new System.Collections.Generic.List<string> { "Low", "Medium", "High", "Cinematic" });
+            qualityDropdown.SetValueWithoutNotify(SettingsManager.Instance.Preset);
         }
     }
 }

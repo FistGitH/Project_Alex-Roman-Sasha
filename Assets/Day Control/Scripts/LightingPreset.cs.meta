@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 1486622c63582524d9babfef78242557
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 217626
+  packageName: Day Control - light cycle manager
+  packageVersion: 1.0
+  assetPath: Assets/Day Control/Scripts/LightingPreset.cs
+  uploadId: 491292

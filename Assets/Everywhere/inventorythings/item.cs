@@ -12,48 +12,46 @@ public class item : MonoBehaviour
     [SerializeField] public itemdata data;
     [SerializeField] public int amount;
 
-    protected bool iteractable = false;
     public int invslot = 10;
 
     public MeshRenderer mr;
     public bool interact = true;
+    private Rigidbody carriedBody;
+    private bool wasKinematic;
+
+    public void RestorePhysics()
+    {
+        if (!carriedBody) return;
+        carriedBody.position = transform.position;
+        carriedBody.isKinematic = wasKinematic;
+    }
 
 
-    private void Awake()
+    protected void Awake()
     {
         mr = GetComponent<MeshRenderer>();
-        source = GetComponent<AudioSource>();
-        source.clip = pickupsound;
+        if (!source) source = GetComponent<AudioSource>();
+        if (source && pickupsound) source.clip = HandlingProp.ContactSound;
     }
-    private void Update()
-    {
-        if(iteractable && Keyboard.current.eKey.isPressed)
-        {
-            pickup();
-        }
-    }
+    public void pickup() => TryPickup();
 
-    public void pickup()
+    public bool TryPickup()
     {
-        theinv.it_add(gameObject.GetComponent<item>());
-        source.Play();
-        mr.enabled = false;
-        iteractable = false;
+        if (!interact || !theinv || !theinv.TryAdd(this)) return false;
+        if (source && source.clip)
+        {
+            if (source.isActiveAndEnabled && invslot < theinv.inv.Length) source.Play();
+            else AudioSource.PlayClipAtPoint(source.clip, transform.position, source.volume);
+        }
+        if (mr) mr.enabled = false;
+        if (TryGetComponent(out Collider hitbox)) hitbox.enabled = false;
+        if (TryGetComponent(out carriedBody))
+        {
+            wasKinematic = carriedBody.isKinematic;
+            carriedBody.isKinematic = true;
+        }
         interact = false;
-    }
-
-    private void OnCollisionEnter(Collision collision)
-    {
-        if(collision.gameObject.tag == pltag && interact)
-        {
-            iteractable = true;
-        }
-    }
-    private void OnCollisionExit(Collision collision)
-    {
-        if(collision.gameObject.tag == pltag)
-        {
-            iteractable = false;
-        }
+        FieldHands.Take(gameObject);
+        return true;
     }
 }

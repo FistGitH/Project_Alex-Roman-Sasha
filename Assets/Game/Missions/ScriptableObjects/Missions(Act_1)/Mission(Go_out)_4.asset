@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   missionID: land.exit
   title: Go out
-  description: Open the main door and leave for work.
+  description: Go down three floors. Open the green EXIT door.
   type: 1
   targetID: Out
   requiredAmount: 1

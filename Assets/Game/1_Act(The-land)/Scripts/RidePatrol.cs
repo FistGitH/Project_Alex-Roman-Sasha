@@ -72,8 +72,7 @@ public class RidePatrol : MonoBehaviour
         for (float t = 0; t < 1; t += Time.deltaTime / 3.4f)
         {
             Vector3 point = Vector3.Lerp(start, stop, 1f - (1f-t)*(1f-t));
-            if (Physics.Raycast(point + Vector3.up * 4f, Vector3.down, out var hit, 18f, ~0, QueryTriggerInteraction.Ignore))
-                point.y = hit.point.y + roadClearance;
+            point.y = 4.17f + roadClearance;
             transform.position = point;
             yield return null;
         }

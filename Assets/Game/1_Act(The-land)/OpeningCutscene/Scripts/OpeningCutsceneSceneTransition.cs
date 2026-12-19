@@ -6,6 +6,7 @@ using UnityEngine.SceneManagement;
 public sealed class OpeningCutsceneSceneTransition : MonoBehaviour
 {
     private PlayableDirector director;
+    private bool leaving;
 
     private void OnEnable()
     {
@@ -18,8 +19,12 @@ public sealed class OpeningCutsceneSceneTransition : MonoBehaviour
         director.stopped -= LoadNextScene;
     }
 
+    private void OnApplicationQuit() => leaving = true;
+
     private void LoadNextScene(PlayableDirector stoppedDirector)
     {
+        if (leaving || !Application.isPlaying || !gameObject.scene.isLoaded || !Application.CanStreamedLevelBeLoaded("TheLand_Scene")) return;
+        leaving = true;
         SceneManager.LoadSceneAsync("TheLand_Scene", LoadSceneMode.Single);
     }
 }

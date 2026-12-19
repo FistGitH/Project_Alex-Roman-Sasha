@@ -39,6 +39,38 @@ public class DoorSceneLoader : MonoBehaviour
         door = GetComponent<OpenDoor>();
     }
 
+    private void Start()
+    {
+        if (!door || gameObject.scene.name != "TheLand_Scene") return;
+        // Approach from the stair lobby. Enlarge only the interaction volume,
+        // keeping the solid leaf and every other prefab instance intact.
+        foreach (var box in GetComponents<BoxCollider>())
+        {
+            if (!box.isTrigger) continue;
+            var extra = box.transform.InverseTransformVector(Vector3.back * 1.12f);
+            box.center += extra * .5f;
+            box.size += new Vector3(Mathf.Abs(extra.x), Mathf.Abs(extra.y), Mathf.Abs(extra.z));
+        }
+        foreach (var other in FindObjectsByType<OpenDoor>(FindObjectsSortMode.None))
+        {
+            if (other.gameObject.scene != gameObject.scene || other == door) continue;
+            var offset = other.transform.position - transform.position;
+            if (Mathf.Abs(offset.x) > .3f || Mathf.Abs(offset.z) > .3f || offset.y < 3) continue;
+            int up = Mathf.RoundToInt(offset.y / 5.55f);
+            if (up == 3) continue; // player's own apartment
+            other.MarkPrivateLanding(up);
+        }
+        var sign = new GameObject("Street exit sign").AddComponent<TMPro.TextMeshPro>();
+        sign.transform.SetParent(door.GetComponentInChildren<Animator>().transform, true);
+        sign.transform.SetPositionAndRotation(transform.position + new Vector3(-.18f, 2.82f, -.537f), Quaternion.identity);
+        sign.rectTransform.sizeDelta = new Vector2(1.95f, .43f);
+        sign.alignment = TMPro.TextAlignmentOptions.Center;
+        sign.fontStyle = TMPro.FontStyles.Bold;
+        sign.fontSize = 1.94f;
+        sign.color = new Color(.36f, 1, .72f);
+        sign.text = "E X I T";
+    }
+
     private void Update()
     {
         if (triggered || door == null)

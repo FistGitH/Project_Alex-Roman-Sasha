@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 485ca3cb26fbfaa499afa138148390bb
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 217626
+  packageName: Day Control - light cycle manager
+  packageVersion: 1.0
+  assetPath: Assets/Day Control/Samples/Models/Materials/M_bulb.mat
+  uploadId: 491292

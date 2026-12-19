@@ -72,8 +72,16 @@ public class NVBoids : MonoBehaviour
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
-    void Awake()
+
+    Transform submarine;
+    void Start()
     {
+        if(gameObject.scene.name=="SeaDiving_Scene")
+        {
+            submarine=FindFirstObjectByType<SubmarineController>()?.transform;
+            birdsNum+=Mathf.Clamp(birdsNum/2,4,50);
+        }
+
         //--------------
 
         thisTransform = transform;
@@ -136,6 +144,13 @@ public class NVBoids : MonoBehaviour
             if (birdsSpeedCur[b] != birdsSpeed[b]) birdsSpeedCur[b] = Mathf.SmoothDamp(birdsSpeedCur[b], birdsSpeed[b], ref spVelocity[b], 0.5f);
             birdsTransform[b].Translate(translateCur * birdsSpeed[b]);
             Vector3 tpCh = flocksTransform[curentFlock[b]].position + rdTargetPos[b] + verticalWaweCur - birdsTransform[b].position;
+            if(submarine)
+            {
+                Vector3 away=birdsTransform[b].position-submarine.position;
+                if(away.sqrMagnitude<225)
+                    tpCh+=away.normalized*(15-away.magnitude)*6f;
+            }
+
             Quaternion rotationCur = Quaternion.LookRotation(Vector3.RotateTowards(birdsTransform[b].forward, tpCh, soaringCur, 0));
             if (rotationClamp == false) birdsTransform[b].rotation = rotationCur;
             else birdsTransform[b].localRotation = BirdsRotationClamp(rotationCur, rotationClampValue);

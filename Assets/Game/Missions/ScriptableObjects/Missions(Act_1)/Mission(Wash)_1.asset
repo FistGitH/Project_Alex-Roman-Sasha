@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   missionID: 1
   title: Wash your face
-  description: Go in bathroom and wash your face.
+  description: Wash your face at the bathroom sink.
   type: 1
   targetID: Wash
   requiredAmount: 1

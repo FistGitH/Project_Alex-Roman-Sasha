@@ -49,12 +49,49 @@ public sealed partial class ShipChapter
         jam.gameObject.SetActive(true);beat=Beat.Pressure;UnlockPlayer(returnTo);busy=false;
         Say("Hydroponics fire door jammed. The extraction ducts connect Showers and Hydroponics.",7);
     }
+    IEnumerator TurnPressureWheel()
+    {
+        var start=eyes.transform.position;
+        var look=eyes.transform.rotation;
+        var focus=valve.position;
+        var working=focus+valve.forward*.54f+Vector3.up*.086f;
+        var facing=Quaternion.LookRotation(focus-working);
+        reachLength=0;
+        workLight.enabled=true;
+        for(float t=0;t<1;t+=Time.deltaTime/.38f)
+        {
+            float s=Mathf.SmoothStep(0,1,t);
+            eyes.transform.SetPositionAndRotation(Vector3.Lerp(start,working,s),Quaternion.Slerp(look,facing,s));
+            yield return null;
+        }
+        eyes.transform.SetPositionAndRotation(working,facing);
+        effects.PlayOneShot(hiss);
+        // From the front, each stroke carries the left hand upwards. Release and
+        // advance by one segment before a wrist can roll past the side of the wheel.
+        for(int stroke=0;stroke<6;stroke++)
+        {
+            wheelGrips[0]=rimSegments[(7-stroke)%8];
+            wheelGrips[1]=rimSegments[(11-stroke)%8];
+            for(float t=0;t<1;t+=Time.deltaTime/.59f)
+            {
+                wheelApproach=Mathf.SmoothStep(0,1,Mathf.Min(stroke+t,6-stroke-t)/.26f);
+                wheelWeight=Mathf.SmoothStep(0,1,Mathf.Min(t,1-t)/.26f);
+                float turn=Mathf.SmoothStep(0,1,(t-.26f)/.48f);
+                SetPressure(45*(stroke+turn));
+                yield return null;
+            }
+            SetPressure(45*(stroke+1));
+            if(clothSound)effects.PlayOneShot(clothSound,.14f);
+        }
+        wheelApproach=wheelWeight=0;
+        wheelGrips[0]=wheelGrips[1]=null;
+        workLight.enabled=false;
+    }
+
     IEnumerator Equalize()
     {
         busy=true;Vector3 returnTo=player.transform.position;LockPlayer();
-        Frame(new Vector3(46.6f,1.65f,74.5f),valve.position);
-        effects.PlayOneShot(hiss);
-        for(float t=0;t<1;t+=Time.deltaTime/1.5f){valve.localRotation=Quaternion.Euler(0,0,270*t);yield return null;}
+        yield return TurnPressureWheel();
         LampState(indicatorPressure,true);jam.gameObject.SetActive(false);
         Vector3 a=new Vector3(45,3.0f,72.5f),b=new Vector3(50,3.0f,72.5f);
         stalker.Show(a,3);stalker.transform.rotation=Quaternion.LookRotation(Vector3.right,Vector3.down);

@@ -96,7 +96,7 @@ public sealed partial class ShipChapter
     string IncidentText(){
         switch(fault){
             case Fault.Meteors:return "Meteor shower • Take the helm on the bridge";
-            case Fault.Leak:return "Hull breach • Collect suit at port airlock • O₂ "+Mathf.CeilToInt(oxygen)+" pickupsound";
+            case Fault.Leak:return "Hull breach • Collect suit at port airlock • O₂ "+Mathf.CeilToInt(oxygen)+" s";
             case Fault.Coolant:return "Engine room • Release E at operating pressure";
             case Fault.Radio:return "Carrier lost • Retune the receiver in Comms";
             case Fault.Isolation:return "Quarantine seal fault • Cycle the isolation valve";
@@ -129,7 +129,7 @@ public sealed partial class ShipChapter
             if(console!=ConsoleMode.EVA && stalker.Hunting && Vector3.Distance(stalker.transform.position,body.position)<3.2f){
                 LeaveConsole();return false;
             }
-            if(console!=ConsoleMode.EVA && k.escapeKey.wasPressedThisFrame){LeaveConsole();return true;}
+            if(console!=ConsoleMode.EVA && k.backspaceKey.wasPressedThisFrame){LeaveConsole();return true;}
             if(console==ConsoleMode.Cameras){
                 if(k.rightArrowKey.wasPressedThisFrame || k.dKey.wasPressedThisFrame)channel=(channel+1)%videoViews.Count;
                 if(k.leftArrowKey.wasPressedThisFrame || k.aKey.wasPressedThisFrame)channel=(channel+videoViews.Count-1)%videoViews.Count;

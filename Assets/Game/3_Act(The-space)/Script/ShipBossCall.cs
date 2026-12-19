@@ -69,11 +69,12 @@ public sealed class ShipBossCall : MonoBehaviour
 
     private void OnGUI()
     {
+        if(CampaignPause.Open)return;
         if (phase == Phase.Waiting || phase == Phase.Finished) return;
         if (heading == null)
         {
             heading = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold };
-            heading.normal.textColor = new Color(0.55f, 0.91f, 0.82f);
+            heading.normal.textColor = HorrorUI.Signal;
             body = new GUIStyle(GUI.skin.label) { fontSize = 24, wordWrap = true };
             body.normal.textColor = Color.white;
         }
@@ -87,15 +88,15 @@ public sealed class ShipBossCall : MonoBehaviour
         bool incoming = phase == Phase.Ringing;
         Rect panel = incoming ? new Rect(width - 324, 38, 290, 86)
                               : new Rect((width - 720) / 2, height - 186, 720, 94);
-        GUI.color = new Color(0.025f, 0.042f, 0.051f, 0.94f);
-        GUI.DrawTexture(panel, Texture2D.whiteTexture);
+        HorrorUI.DrawFrame(panel);
         GUI.color = Color.white;
         GUI.DrawTexture(new Rect(panel.x + 16, panel.y + 22, 42, 42), handset, ScaleMode.ScaleToFit);
-        GUI.Label(new Rect(panel.x + 76, panel.y + 8, panel.width - 84, 25),
+        CampaignText.Label(new Rect(panel.x + 76, panel.y + 8, panel.width - 84, 25),
             incoming ? "INCOMING CALL  /  BOSS" : "BOSS  /  COMMS", heading);
         string message = incoming ? "[E]  Answer" :
             phase == Phase.Disconnected ? "Connection lost." : Subtitle(phone.time);
-        GUI.Label(new Rect(panel.x + 76, panel.y + 34, panel.width - 90, 56), message, body);
+        body.fontSize=Mathf.Min(25,CampaignPause.CaptionSize+2);
+        CampaignText.Label(new Rect(panel.x + 76, panel.y + 34, panel.width - 90, 56), message, body);
         GUI.matrix = matrix;
         GUI.color = color;
     }

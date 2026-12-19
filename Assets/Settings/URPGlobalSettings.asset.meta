@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 3a65c41c02f3f9645a1f5652f7d6fd33
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 255873
+  packageName: Fast Dynamic Global Illumination
+  packageVersion: 1.0
+  assetPath: Assets/Settings/URPGlobalSettings.asset
+  uploadId: 594825

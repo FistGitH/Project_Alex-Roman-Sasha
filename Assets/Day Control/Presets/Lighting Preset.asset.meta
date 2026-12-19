@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 2c9d002144924f54caf37aae99e61cda
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 217626
+  packageName: Day Control - light cycle manager
+  packageVersion: 1.0
+  assetPath: Assets/Day Control/Presets/Lighting Preset.asset
+  uploadId: 491292

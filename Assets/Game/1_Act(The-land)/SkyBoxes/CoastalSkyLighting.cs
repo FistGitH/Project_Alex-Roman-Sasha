@@ -8,10 +8,11 @@ using UnityEngine.SceneManagement;
 public sealed class CoastalSkyLighting : MonoBehaviour
 {
     [SerializeField] private Material skyTemplate = null;
-    [Tooltip("Peak daylight intensity in this scene'pickupsound exposure.")]
+    [Tooltip("Peak daylight intensity in this scene's exposure.")]
     [SerializeField, Min(0f)] private float daylightIntensity = 1.45f;
     [SerializeField, Min(0f)] private float fullMoonIntensity = 0.032f;
 
+    public static float Dusk { get; private set; }
     private static readonly int CycleState = Shader.PropertyToID("_CoastalSkyClock");
     private static readonly int WeatherState = Shader.PropertyToID("_CoastalSkyWeather");
     private static readonly int StartHour = Shader.PropertyToID("_StartHour");
@@ -250,6 +251,7 @@ public sealed class CoastalSkyLighting : MonoBehaviour
         float phase = 2f * Mathf.PI * (day - 0.25f);
         float elongation = 2f * Mathf.PI * lunation;
         Vector3 sun = OrbitDirection(phase);
+        Dusk=1f-SmoothRange(-.075f,.13f,sun.y);
         float latitude = 0.089f * Mathf.Sin(elongation + 0.82f);
         Vector3 moon = Mathf.Cos(latitude) * OrbitDirection(phase - elongation)
                      + Mathf.Sin(latitude) * new Vector3(0, -0.43589f, 0.90f);

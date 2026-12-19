@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 178143606ff1183428acc1c7fd220530
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 279262
+  packageName: Free Voice Effector
+  packageVersion: 1.0.0
+  assetPath: Assets/FreeVoiceEffector/Script/General/RealTimeMic.cs
+  uploadId: 651435

@@ -17,6 +17,7 @@ public class Movement : MonoBehaviour
     [SerializeField] private AudioClip tiredSound;
 
     private float stepTimer;
+    private AudioSource foot;
 
     [Header("Footsteps")]
     public float walkStepDelay = 1f;
@@ -53,7 +54,7 @@ public class Movement : MonoBehaviour
 
     [Header("Jump")]
     public float jumpForce = 7f;
-    public int maxJumps = 2;
+    public bool Airborne => jumps != 0;
 
     [Header("Ladder")]
     [SerializeField] private Transform ladderDirection;
@@ -62,7 +63,9 @@ public class Movement : MonoBehaviour
     [SerializeField] private float ladderForce = 30f;
 
     private bool isOnLadder;
-    private ConstantForce ladderConstantForce;
+    private ApartmentStairs stairs;
+    private bool onSteps;
+    private ConstantForce ladderGravity;
     private Vector3 ladderNormal;
 
     [Header("Camera")]
@@ -76,6 +79,8 @@ public class Movement : MonoBehaviour
     [Header("FOV")]
     [SerializeField] private Camera playerCamera;
 
+    public bool MorningBusy { get; set; }
+    public Camera View => playerCamera;
     public float normalFOV = 75f;
     public float runFOV = 85f;
     public float fovSmooth = 8f;
@@ -90,6 +95,7 @@ public class Movement : MonoBehaviour
     public float crouchCameraHeight = 0.9f;
     public float cameraCrouchSmooth = 10f;
 
+    float wakeTime;
     private float currentCameraHeight;
 
     [Header("Head Bob")]
@@ -117,7 +123,7 @@ public class Movement : MonoBehaviour
     private int jumps;
 
     private float currentHeight;
-    private float bobTimer;
+    private float bobTimer, stepOffset, stairLean;
     private float cameraOffsetY;
 
     private Vector3 currentVelocity;
@@ -127,6 +133,7 @@ public class Movement : MonoBehaviour
     // ==============================
 
     private bool inCar;
+    public bool OnFoot => isActiveAndEnabled && !inCar;
     private bool nearCar;
 
     private Car currentCar;
@@ -141,11 +148,46 @@ public class Movement : MonoBehaviour
         capsule = GetComponent<CapsuleCollider>();
 
         rb.freezeRotation = true;
+        rotY = transform.eulerAngles.y;
+        switch (gameObject.scene.name)
+        {
+            case "TheLand_Scene":
+                rotY = 176;
+                wakeTime=2.65f;
+                // The apartment is authored at a larger scale than the vehicles and ship.
+                standCameraHeight = 2.46f;
+                standHeight = 2.71f;
+                crouchCameraHeight = 1.32f;
+                crouchHeight = 1.58f;
+                capsule.radius = .405f;
+                stairs = new GameObject("Apartment stair runs").AddComponent<ApartmentStairs>();
+                stairs.Install();
+                break;
+            case "Office_Scene": rotY=90; standCameraHeight=1.77f; standHeight=2; break;
+            case "RideToWork": rotY = 19; standCameraHeight=1.77f; break;
+            case "Pier_Scene":
+                standCameraHeight=1.78f;
+                walkSpeed=Mathf.Min(walkSpeed,4.6f);
+                runSpeed=Mathf.Min(runSpeed,8.35f);
+                crouchSpeed=Mathf.Min(crouchSpeed,2.1f);
+                break;
+            case "SpaceShipHorrorStart_Scene": rotY = -128; break;
+            case "UnderWaterBase_Scene":
+                rotY = 84;
+                float scaleY=Mathf.Abs(transform.lossyScale.y);
+                standHeight=1.96f/scaleY;
+                crouchHeight=1.14f/scaleY;
+                standCameraHeight=1.76f;
+                break;
+        }
+        if (SettingsManager.Instance) mouseSensitivity *= SettingsManager.Instance.mouseSensitivity;
 
         move.action.Enable();
         jump.action.Enable();
 
         currentHeight = standHeight;
+        capsule.height = currentHeight;
+        capsule.center = Vector3.up * (currentHeight * .5f);
         currentCameraHeight = standCameraHeight;
 
         stamina = maxStamina;
@@ -169,17 +211,18 @@ public class Movement : MonoBehaviour
 
         if (playerCamera != null)
         {
+            CampaignPause.ApplyView(this);
             playerCamera.fieldOfView = normalFOV;
         }
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
-        ladderConstantForce = GetComponent<ConstantForce>();
+        ladderGravity = GetComponent<ConstantForce>();
 
-        if (ladderConstantForce != null)
+        if (ladderGravity != null)
         {
-            ladderConstantForce.enabled = false;
+            ladderGravity.enabled = false;
         }
     }
 
@@ -189,7 +232,8 @@ public class Movement : MonoBehaviour
 
     private void Update()
     {
-        if (inCar)
+        if (MorningBusy) return;
+        if (inCar || Time.timeScale <= 0)
             return;
 
         // E = войти в машину
@@ -221,7 +265,7 @@ public class Movement : MonoBehaviour
                     mouseSensitivity *
                     0.1f;
 
-            rotX -= mouse.y *
+            rotX -= (CampaignPause.Invert ? -mouse.y : mouse.y) *
                     mouseSensitivity *
                     0.1f;
 
@@ -257,9 +301,12 @@ public class Movement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (inCar)
+        if (MorningBusy) return;
+        if (inCar || Time.timeScale <= 0)
             return;
 
+        Vector3 stairNormal=Vector3.up;
+        onSteps=stairs && stairs.Support(rb,capsule,out stairNormal);
         float targetSpeed = walkSpeed;
 
         if (isOnLadder)
@@ -311,6 +358,11 @@ public class Movement : MonoBehaviour
             ).normalized *
             targetSpeed;
 
+        if (onSteps)
+        {
+            targetVelocity = Vector3.ClampMagnitude(targetVelocity,isRunning ? 4.3f : 3.1f);
+            targetVelocity = Vector3.ProjectOnPlane(targetVelocity, stairNormal).normalized * targetVelocity.magnitude;
+        }
         float control =
             IsGrounded() || isOnLadder
                 ? 1f
@@ -331,12 +383,16 @@ public class Movement : MonoBehaviour
                 Time.fixedDeltaTime
             );
 
-        rb.linearVelocity =
-            new Vector3(
-                currentVelocity.x,
-                rb.linearVelocity.y,
-                currentVelocity.z
-            );
+        if (onSteps)
+        {
+            currentVelocity=Vector3.ProjectOnPlane(currentVelocity,stairNormal);
+            rb.linearVelocity=currentVelocity-stairNormal*.12f;
+        }
+        else
+        {
+            currentVelocity.y=0;
+            rb.linearVelocity=new Vector3(currentVelocity.x,rb.linearVelocity.y,currentVelocity.z);
+        }
 
         rb.MoveRotation(
             Quaternion.Euler(
@@ -363,11 +419,12 @@ public class Movement : MonoBehaviour
                 climbVelocity;
         }
 
+        if(onSteps)jumpPressed=false;
         // JUMP
         if (jumpPressed &&
             !isOnLadder)
         {
-            if (jumps < maxJumps)
+            if (jumps == 0 && IsGrounded() && stamina >= maxStamina * .1f)
             {
                 rb.linearVelocity =
                     new Vector3(
@@ -389,7 +446,9 @@ public class Movement : MonoBehaviour
                     );
                 }
 
-                jumps++;
+                jumps = 1;
+                stamina = Mathf.Max(0, stamina - maxStamina * .1f);
+                if (staminaSlider) { staminaSlider.value = stamina; ShowStaminaUI(); }
 
                 cameraOffsetY =
                     jumpCameraOffset;
@@ -411,7 +470,7 @@ public class Movement : MonoBehaviour
         }
         else
         {
-            rb.useGravity = true;
+            rb.useGravity = !onSteps;
         }
     }
 
@@ -421,7 +480,8 @@ public class Movement : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (inCar)
+        if (MorningBusy) return;
+        if (inCar || Time.timeScale <= 0)
             return;
 
         HandleCrouch();
@@ -437,9 +497,20 @@ public class Movement : MonoBehaviour
             Vector3.up *
             currentCameraHeight;
 
-        cameraPosition.y +=
-            cameraOffsetY;
+        cameraPosition.y += cameraOffsetY + stepOffset;
 
+        if(wakeTime>0)
+        {
+            wakeTime=Mathf.Max(0,wakeTime-Time.deltaTime);
+            var unroll=Mathf.SmoothStep(0,1,Mathf.Clamp01((2.65f-wakeTime)/1.45f));
+            var rise=Mathf.SmoothStep(0,1,Mathf.Clamp01((1.7f-wakeTime)/1.7f));
+            var sitting=Mathf.Sin(Mathf.PI*rise);
+            cameraPosition+=Vector3.down*(1-rise)*1.21f+transform.forward*.19f*sitting;
+            cameraTransform.SetPositionAndRotation(cameraPosition,
+                Quaternion.Euler(rotX-44*(1-unroll)+sitting*16,rotY+11*(1-unroll),-37*(1-unroll)));
+            if(rb.linearVelocity.sqrMagnitude>1 && Mathf.Abs(rb.linearVelocity.y)<.2f)wakeTime=0;
+            return;
+        }
         cameraTransform.position =
             cameraPosition;
 
@@ -455,9 +526,19 @@ public class Movement : MonoBehaviour
     // CAR
     // ==============================
 
+    public void ResetMotion()
+    {
+        currentVelocity = Vector3.zero;
+        jumpPressed = isOnLadder = false;
+        jumps = 0;
+        rb.useGravity = true;
+        if (ladderGravity) ladderGravity.enabled = false;
+    }
+
     public void SetInCar(bool value)
     {
         inCar = value;
+        if (!value) rotY = transform.eulerAngles.y;
 
         input = Vector2.zero;
         currentVelocity = Vector3.zero;
@@ -522,54 +603,18 @@ public class Movement : MonoBehaviour
 
         horizontalVelocity.y = 0f;
 
-        if (horizontalVelocity.magnitude >
-            0.2f)
+        bool walking = !isOnLadder && horizontalVelocity.sqrMagnitude > .2f && IsGrounded();
+        float amplitude = CampaignPause.Sway ? Mathf.Min(.028f, bobAmount * .5f) : 0f;
+        float target = Mathf.Sin(Time.time * 1.65f) * .0028f;
+        if (walking)
         {
-            float speedMultiplier = 1f;
-
-            if (isRunning)
-            {
-                speedMultiplier = 1.5f;
-
-                float staminaPercent =
-                    stamina / maxStamina;
-
-                if (staminaPercent <=
-                    lowStaminaPercent)
-                {
-                    speedMultiplier =
-                        2.5f;
-                }
-            }
-
-            bobTimer +=
-                Time.deltaTime *
-                bobSpeed *
-                speedMultiplier;
-
-            float bob =
-                Mathf.Sin(bobTimer) *
-                bobAmount;
-
-            cameraTransform.localPosition =
-                new Vector3(
-                    0f,
-                    bob,
-                    0f
-                );
+            bobTimer += Time.deltaTime * bobSpeed * (isCrouching ? .66f : isRunning ? 1.28f : 1);
+            target += Mathf.Sin(bobTimer) * amplitude * (isCrouching ? .32f : isRunning ? 1 : .58f);
         }
-        else
-        {
-            cameraTransform.localPosition =
-                Vector3.Lerp(
-                    cameraTransform.localPosition,
-                    Vector3.zero,
-                    Time.deltaTime *
-                    8f
-                );
-
-            bobTimer = 0f;
-        }
+        float slope=onSteps ? Mathf.Clamp(rb.linearVelocity.y*.4f,-1,1) : 0;
+        stairLean=Mathf.Lerp(stairLean,slope,1-Mathf.Exp(-7*Time.deltaTime));
+        target+=stairLean*.023f;
+        stepOffset = Mathf.Lerp(stepOffset, target, 1 - Mathf.Exp(-14 * Time.deltaTime));
     }
 
     // ==============================
@@ -658,12 +703,9 @@ public class Movement : MonoBehaviour
 
     private bool IsGrounded()
     {
-        return Physics.Raycast(
-            transform.position,
-            Vector3.down,
-            currentHeight / 2f +
-            0.15f
-        );
+        if (onSteps) return true;
+        return Physics.Raycast(transform.position + Vector3.up * .15f, Vector3.down,
+            out var floor, .32f, ~0, QueryTriggerInteraction.Ignore) && floor.normal.y > .55f;
     }
 
     // ==============================
@@ -711,7 +753,7 @@ public class Movement : MonoBehaviour
                         .GetComponent<
                             UnityEngine.UI.Image>()
                         .color =
-                        Color.red;
+                        HorrorUI.Alert;
                 }
             }
         }
@@ -741,7 +783,7 @@ public class Movement : MonoBehaviour
                         .GetComponent<
                             UnityEngine.UI.Image>()
                         .color =
-                        Color.white;
+                        HorrorUI.Signal;
                 }
             }
         }
@@ -828,22 +870,11 @@ public class Movement : MonoBehaviour
 
         stepTimer -= Time.deltaTime;
 
-        float delay =
-            isRunning
-                ? runStepDelay
-                : walkStepDelay;
-
-        if (stepTimer <= 0f)
-        {
-            PlayStepSound();
-
-            stepTimer =
-                delay +
-                Random.Range(
-                    -0.15f,
-                    0.15f
-                );
-        }
+        if (stepTimer > 0) return;
+        PlayStepSound();
+        float cadence = isCrouching ? .61f : isRunning ? Mathf.Clamp(runStepDelay,.25f,.31f) : Mathf.Clamp(walkStepDelay,.36f,.47f);
+        if(onSteps && !isCrouching)cadence=isRunning?.265f:.345f;
+        stepTimer = cadence + Random.Range(-.025f,.025f);
     }
 
     private void PlayStepSound()
@@ -866,20 +897,42 @@ public class Movement : MonoBehaviour
                 clips.Length
             );
 
-        audioSource.PlayOneShot(
-            clips[random]
-        );
+        if (!clips[random]) return;
+        if (!foot)
+        {
+            foot = gameObject.AddComponent<AudioSource>();
+            foot.outputAudioMixerGroup = audioSource.outputAudioMixerGroup;
+            foot.playOnAwake = false;
+        }
+        bool metal = onSteps || gameObject.scene.name == "UnderWaterBase_Scene" || gameObject.scene.name == "SpaceShipHorrorStart_Scene";
+        bool soft = false;
+        if (Physics.Raycast(transform.position+Vector3.up*.3f,Vector3.down,out var hit,1.8f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            var surface = hit.collider.name.ToLowerInvariant();
+            soft = surface.Contains("rug") || surface.Contains("carpet") || surface.Contains("grass");
+            metal |= surface.Contains("steel") || surface.Contains("metal");
+        }
+        foot.pitch = (soft ? .86f : metal ? 1.07f : .98f) * Random.Range(.96f,1.04f);
+        foot.volume = audioSource.volume * (isCrouching ? .24f : isRunning ? .9f : .6f) * (soft ? .65f : 1);
+        foot.PlayOneShot(clips[random]);
     }
 
     // ==============================
     // COLLISIONS
     // ==============================
 
+    private static bool SupportingContact(Collision collision)
+    {
+        for (int i = 0; i < collision.contactCount; i++)
+            if (collision.GetContact(i).normal.y > .55f) return true;
+        return false;
+    }
+
     private void OnCollisionEnter(
         Collision collision)
     {
-        if (collision.collider
-            .CompareTag("Ground"))
+        if (rb.linearVelocity.y <= .1f && SupportingContact(collision))
         {
             jumps = 0;
 
@@ -891,8 +944,7 @@ public class Movement : MonoBehaviour
     private void OnCollisionStay(
         Collision collision)
     {
-        if (collision.collider
-            .CompareTag("Ground"))
+        if (rb.linearVelocity.y <= .1f && SupportingContact(collision))
         {
             jumps = 0;
         }
@@ -913,9 +965,9 @@ public class Movement : MonoBehaviour
             ladderNormal =
                 -other.transform.forward;
 
-            if (ladderConstantForce != null)
+            if (ladderGravity != null)
             {
-                ladderConstantForce.enabled =
+                ladderGravity.enabled =
                     true;
             }
         }
@@ -942,9 +994,9 @@ public class Movement : MonoBehaviour
         {
             isOnLadder = false;
 
-            if (ladderConstantForce != null)
+            if (ladderGravity != null)
             {
-                ladderConstantForce.enabled =
+                ladderGravity.enabled =
                     false;
             }
         }

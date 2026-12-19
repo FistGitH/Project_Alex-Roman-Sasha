@@ -8,7 +8,9 @@ public class givekey : MonoBehaviour
 
     public void delete_obstacle()
     {
+        if (!key) return;
         key.transform.position += movekey;
+        if (key.TryGetComponent(out global::key card)) card.Released = true;
         if(obstacletodelete != null )
             Destroy(obstacletodelete);
     }

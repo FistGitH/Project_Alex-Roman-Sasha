@@ -14,6 +14,110 @@ public sealed partial class ShipChapter
         public float length;
     }
     [SerializeField] RoomFitting[] roomFittings;
+    Transform pressureNeedle;
+    Light workLight;
+
+    void FitPressureWheel(Transform pipe)
+    {
+        var alloy=Resources.Load<CampaignArt>("CampaignArt").bulkheadSteel;
+        var enamel=new Material(alloy){name="Oxide red / cast iron"};
+        assets.Add(enamel);
+        enamel.SetColor("_BaseColor",new Color(.83f,.115f,.047f));
+        enamel.SetFloat("_Smoothness",.48f);
+        enamel.SetTextureScale("_BaseMap",new Vector2(3,.34f));
+        var hub=art.Group("Bearing",valve.localPosition,pipe);
+        void Disc(Transform root,string label,float from,float to,float diameter,Material m)
+            =>art.Rod(root,label,Vector3.forward*from,Vector3.forward*to,diameter,m);
+        Disc(hub,"Coupling",-.23f,-.076f,.19f,alloy);
+        Disc(hub,"Seat",-.112f,-.086f,.26f,art.steel);
+        Disc(hub,"Seal",-.086f,-.052f,.17f,art.rubber);
+        Disc(valve,"Drive",-.059f,.033f,.20f,enamel);
+        Disc(valve,"Bearing cap",.033f,.044f,.179f,alloy);
+        for(int i=0;i<8;i++)
+        {
+            float a=45*i;
+            var arm=art.Group("Casting",Vector3.zero,valve);
+            arm.localRotation=Quaternion.AngleAxis(a,Vector3.forward);
+            if(i%2==0)
+            {
+                art.Rod(arm,"Spoke",Vector3.right*.07f,Vector3.right*.32f,.042f,enamel);
+                art.Rod(arm,"Socket",Vector3.right*.085f,Vector3.right*.145f,.061f,enamel);
+                art.Rod(arm,"Collar",Vector3.right*.135f,Vector3.right*.147f,.064f,alloy);
+                art.Oval(arm,"Cast joint",Vector3.right*.307f,new Vector3(.057f,.069f,.059f),enamel);
+            }
+            var stud=art.Group("Stud",new Vector3(.077f,0,.044f),arm);
+            Disc(stud,"Washer",0,.004f,.018f,art.rubber);
+            Disc(stud,"Bolt",.004f,.011f,.013f,art.steel);
+            art.Box(stud,"Slot",Vector3.forward*.011f,new Vector3(.009f,.0016f,.001f),art.rubber);
+            var grip=rimSegments[i]=art.Group("Palm anchor",Vector3.zero,valve);
+            grip.localRotation=Quaternion.AngleAxis(a+22.5f,Vector3.forward);
+            grip.localPosition=grip.localRotation*Vector3.right*.324f;
+            grip.localScale=Vector3.one*.065f;
+        }
+        // A continuous swept tube, with shallow scallops on the inside of the casting.
+        const int rows=192,cols=32;
+        var points=new Vector3[(rows+1)*(cols+1)];
+        var normals=new Vector3[points.Length];
+        var uv=new Vector2[points.Length];
+        var triangles=new int[rows*cols*6];
+        int n=0;
+        for(int i=0;i<=rows;i++)
+        {
+            float u=(float)i/rows;
+            var direction=Quaternion.AngleAxis(u*360,Vector3.forward)*Vector3.right;
+            for(int j=0;j<=cols;j++)
+            {
+                int k=i*(cols+1)+j;
+                float v=(float)j/cols;
+                float radial=Mathf.Cos(v*2*Mathf.PI);
+                normals[k]=direction*radial+Vector3.forward*Mathf.Sin(v*2*Mathf.PI);
+                points[k]=direction*.324f+normals[k]*(.0325f+.0013f*Mathf.Min(0,radial)*Mathf.Sin(u*64*Mathf.PI));
+                uv[k]=new Vector2(u,v);
+                if(i==rows || j==cols)continue;
+                int b=k+cols+1;
+                triangles[n++]=k;triangles[n++]=b;triangles[n++]=k+1;
+                triangles[n++]=k+1;triangles[n++]=b;triangles[n++]=b+1;
+            }
+        }
+        var casting=new Mesh{name="Hydroponics handwheel",vertices=points,normals=normals,uv=uv,triangles=triangles};
+        casting.RecalculateTangents();
+        assets.Add(casting);
+        var rim=art.Group("Continuous rim",Vector3.zero,valve).gameObject;
+        rim.AddComponent<MeshFilter>().sharedMesh=casting;
+        rim.AddComponent<MeshRenderer>().sharedMaterial=enamel;
+
+        // The dial is fixed to the pipe spindle, independent of the rotating wheel.
+        Disc(hub,"Pressure bezel",.044f,.06f,.132f,art.steel);
+        Disc(hub,"Dial seal",.06f,.063f,.123f,art.rubber);
+        Disc(hub,"Scale",.063f,.064f,.112f,art.ivory);
+        for(int i=0;i<=28;i++)
+        {
+            var tick=art.Group("Division",Vector3.forward*.065f,hub);
+            tick.localRotation=Quaternion.AngleAxis(-120+i*240/28f,Vector3.forward);
+            art.Box(tick,"Mark",Vector3.up*.046f,new Vector3(i%4==0?.003f:.0015f,i%4==0?.016f:.008f,.0015f),
+                i<6 ? art.red : i>21 ? art.green : art.rubber);
+        }
+        pressureNeedle=art.Group("Pressure",Vector3.forward*.067f,hub);
+        art.Box(pressureNeedle,"Pointer",Vector3.up*.014f,new Vector3(.0035f,.054f,.002f),art.rubber);
+        Disc(hub,"Pin",.067f,.071f,.011f,art.red);
+        workLight=art.Group("Scale light",new Vector3(-.25f,.40f,.42f),hub).gameObject.AddComponent<Light>();
+        workLight.enabled=false;
+        workLight.type=LightType.Spot;
+        workLight.transform.LookAt(hub.position);
+        workLight.spotAngle=92;
+        workLight.innerSpotAngle=45;
+        workLight.color=new Color(.69f,.84f,1);
+        workLight.range=1.18f;
+        workLight.intensity=.42f;
+        SetPressure(0);
+    }
+
+    void SetPressure(float angle)
+    {
+        valve.localRotation=Quaternion.AngleAxis(angle,Vector3.forward);
+        pressureNeedle.localRotation=Quaternion.AngleAxis(Mathf.Lerp(-108,92,angle/270),Vector3.forward);
+    }
+
     Vector3 benchPosition;
     readonly System.Collections.Generic.Dictionary<Gear,Transform> gearLocations = new System.Collections.Generic.Dictionary<Gear,Transform>();
     Vector3 ItemGoal(Gear gear)
@@ -68,14 +172,7 @@ public sealed partial class ShipChapter
         var pipe=art.Group("Hydroponics pressure line",new Vector3(48,0,73));
         art.Rod(pipe,"Riser",new Vector3(0,0,-.2f),new Vector3(0,2.4f,-.2f),.26f,art.steel);
         valve=art.Group("Equalization wheel",new Vector3(0,1.12f,0),pipe);
-        for(int i=0;i<8;i++)
-        {
-            float a=i*Mathf.PI/4,b=(i+1)*Mathf.PI/4;
-            var u=new Vector3(Mathf.Cos(a),Mathf.Sin(a),0)*.35f;
-            var v=new Vector3(Mathf.Cos(b),Mathf.Sin(b),0)*.35f;
-            art.Rod(valve,"Wheel rim",u,v,.065f,art.red);
-            if(i%2==0)art.Rod(valve,"Spoke",Vector3.zero,u,.042f,art.steel);
-        }
+        FitPressureWheel(pipe);
         Add(Use.Valve,"Equalization valve",valve,Vector3.zero);
         jam=art.Box(art.root,"Hydroponics fire door",new Vector3(48,1.6f,59.42f),new Vector3(5.4f,3.2f,.25f),art.steel,true);
         jam.gameObject.SetActive(false);
@@ -107,6 +204,47 @@ public sealed partial class ShipChapter
         Add(Use.Note,"Read pressure schematic",note,Vector3.zero);
         FurnishCompartments();
     }
+    public void StockRooms(CampaignInteriors stock)
+    {
+        foreach(var fitting in roomFittings)
+        {
+            var marker=GameObject.Find("PATROL | "+fitting.room);
+            Vector3 center;
+            if(marker)center=marker.transform.position;
+            else if(fitting.room=="AIRLOCK")center=new Vector3(-112,0,-36);
+            else if(fitting.room=="CRYO STORAGE")center=new Vector3(-112,0,36);
+            else if(fitting.room=="ENGINE")center=new Vector3(88,0,0);
+            else continue;
+            center.y=0;
+            int kind=fitting.room switch
+            {
+                "CARGO BAY" or "STORAGE"=>0,
+                "ENGINE" or "WORKSHOP"=>1,
+                "LIFE SUPPORT" or "CRYO STORAGE" or "AIRLOCK"=>2,
+                "PARTS STORAGE" or "ARMORY"=>3,
+                "SECURITY" or "SERVER"=>4,
+                "LABORATORY" or "MEDBAY"=>5,
+                "COMMS" or "CREW A"=>6,
+                "BRIDGE" or "NAVIGATION"=>7,
+                "MESS HALL" or "GALLEY"=>8,
+                "QUARANTINE" or "SHOWERS" or "HYDROPONICS"=>9,
+                "CREW B" or "CAPTAIN"=>10,
+                _=>11
+            };
+            var size=new Vector3(1.48f,1.55f,1.48f);
+            if(!RoomSlot(center,center+new Vector3(3.2f,0,-3.2f),size,out var point))
+            {
+                if(!RoomSlot(center,center+new Vector3(3.2f,0,-3.2f),Vector3.one*1.04f,out point))
+                {
+                    Debug.Log("No clear equipment bay in "+fitting.room);
+                    continue;
+                }
+                kind=11;
+            }
+            stock.Stock(point,kind,point.z<center.z ? 0 : 180);
+        }
+    }
+
     void FurnishCompartments()
     {
         foreach(var fitting in roomFittings)

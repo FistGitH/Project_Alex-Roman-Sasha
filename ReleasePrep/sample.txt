@@ -1,0 +1,25 @@
+slot2
+LOAD pier 3
+LOAD base 5
+PROBE END 0
+shipcheck
+LOAD ship 1159
+LOAD ending Good_Ending
+LOAD ship 1159
+LOAD ending BadEnding
+PROBE END 0
+finalpass
+SAMPLE Lobby_Scene avg ms 2,569596 allocated MiB 445
+SAMPLE TheLand_Scene avg ms 1,85283 allocated MiB 658
+SAMPLE RideToWork avg ms 4,844984 allocated MiB 791
+SAMPLE Office_Scene avg ms 1,491944 allocated MiB 491
+SAMPLE Pier_Scene avg ms 1,427333 allocated MiB 543
+SAMPLE SeaDiving_Scene avg ms 2,936204 allocated MiB 547
+SAMPLE UnderWaterBase_Scene avg ms 3,396352 allocated MiB 509
+SAMPLE SpaceShipHorrorStart_Scene avg ms 24,1038 allocated MiB 947
+SAMPLE RocketLaunching_Scene avg ms 2,761364 allocated MiB 467
+SAMPLE Good_Ending avg ms 2,259572 allocated MiB 323
+SAMPLE BadEnding avg ms 0,6202062 allocated MiB 323
+SAMPLE Lobby_Scene avg ms 1,333555 allocated MiB 476
+SAMPLE OpeningCutScene avg ms 7,58934 allocated MiB 364
+PROBE END 0

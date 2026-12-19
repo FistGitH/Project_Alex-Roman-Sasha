@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 921f3db9a6d2f6d45bd15752d62e0931
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 217626
+  packageName: Day Control - light cycle manager
+  packageVersion: 1.0
+  assetPath: Assets/Day Control/Samples/Skyboxes/DayControlSkybox.mat
+  uploadId: 491292

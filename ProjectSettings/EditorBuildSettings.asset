@@ -38,6 +38,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Game/3_Act(The-space)/BadEnding/BadEnding.unity
     guid: 76756eceb6374c18a831ba24fc80d457
+  - enabled: 1
+    path: Assets/Game/1_Act(The-land)/Scenes/Office_Scene.unity
+    guid: 934ca440aa7482f4c831bc527b3898ec
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 2a66b8ab0cbf0e9438d745d7dda83e86, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

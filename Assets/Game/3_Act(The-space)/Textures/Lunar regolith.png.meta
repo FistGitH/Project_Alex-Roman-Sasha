@@ -1,2 +1,14 @@
 fileFormatVersion: 2
 guid: cd4ea1aa38e94317a2afaccf3875cbbb
+TextureImporter:
+  serializedVersion: 13
+  mipmaps:
+    enableMipMap: 1
+    sRGBTexture: 1
+  textureType: 0
+  textureShape: 1
+  generateCubemap: 0
+  isReadable: 0
+  textureSettings:
+    filterMode: 2
+    aniso: 4

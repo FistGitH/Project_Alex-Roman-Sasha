@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: b25cd7e3c51edbc4288dc87f0af7b2c3
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 217626
+  packageName: Day Control - light cycle manager
+  packageVersion: 1.0
+  assetPath: Assets/Day Control/Samples/Models/Materials/M_Ground.mat
+  uploadId: 491292

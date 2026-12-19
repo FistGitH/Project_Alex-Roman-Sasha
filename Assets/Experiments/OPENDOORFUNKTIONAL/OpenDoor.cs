@@ -35,6 +35,38 @@ public class OpenDoor : MonoBehaviour
     private Image sliderFill;
 
     private bool playerInside;
+    private string landingMessage;
+
+    public void MarkPrivateLanding(int floorsDown)
+    {
+        landingMessage = floorsDown == 1 ? "Private apartment. EXIT one floor down." :
+            $"Private apartment. EXIT {floorsDown} floors down.";
+    }
+
+    private void ShowDoorPrompt()
+    {
+        if (!interactionText) return;
+        if (landingMessage != null) interactionText.text = landingMessage;
+        else if (sceneExit) interactionText.text = sceneExit.CanOpen ? "[E]  Leave for work" : sceneExit.LockedMessage;
+        else interactionText.text = Needkey ? "Hold [E] to Unlock" : "Press [E] to Open";
+    }
+    private float gripDelay;
+    private float leafSpeed;
+
+    private void ReleaseHinge()
+    {
+        if(gripDelay>0 && animator)
+        {
+            animator.speed=leafSpeed;
+            // Do not wait for the next exit time of the looping closed pose.
+            int opening=Animator.StringToHash("Base Layer.Door_5Opening");
+            if(playerInside && animator.isActiveAndEnabled && IsOpen && animator.HasState(0,opening))
+                animator.Play(opening,0,0);
+        }
+        gripDelay=0;
+    }
+
+    private void OnDisable() => ReleaseHinge();
     private float holdTimer;
     private float resultTimer;
     private bool showingResult;
@@ -43,6 +75,8 @@ public class OpenDoor : MonoBehaviour
     {
         animator = GetComponentInChildren<Animator>();
         sceneExit = GetComponent<DoorSceneLoader>();
+        // Mission progress owns the street exit, including a resumed save.
+        if (sceneExit && gameObject.scene.name == "TheLand_Scene") Needkey = false;
 
         if (openSlider != null)
         {
@@ -64,18 +98,34 @@ public class OpenDoor : MonoBehaviour
 
     private void Update()
     {
+        if(gripDelay>0)
+        {
+            if(gripDelay<=Time.deltaTime)ReleaseHinge();
+            else gripDelay-=Time.deltaTime;
+        }
         if (!playerInside || Time.timeScale == 0f || Keyboard.current == null)
             return;
 
-        if (sceneExit != null && !sceneExit.CanOpen)
+        if (landingMessage != null || sceneExit)
         {
-            if (interactionText != null) interactionText.text = sceneExit.LockedMessage;
-            return;
+            if (!IsOpen) ShowDoorPrompt();
+            if (landingMessage != null || !sceneExit.CanOpen) return;
         }
 
         // ==============================
         // ÄÂÅÐÜ ÁÅÇ ÊËÞ×À
         // ==============================
+        if (!IsOpen && Keyboard.current.eKey.wasPressedThisFrame)
+        {
+            FieldHands.Pull(animator ? animator.transform : transform);
+            if(!Needkey && animator && name.StartsWith("Door_5Prefab") && gameObject.scene.name=="TheLand_Scene")
+            {
+                leafSpeed=animator.speed;
+                animator.speed=0;
+                gripDelay=.285f;
+            }
+        }
+
         if (!Needkey)
         {
             if (Keyboard.current.eKey.wasPressedThisFrame)
@@ -186,12 +236,7 @@ public class OpenDoor : MonoBehaviour
         {
             interactionPanel.SetActive(true);
 
-            if (sceneExit != null && !sceneExit.CanOpen)
-                interactionText.text = sceneExit.LockedMessage;
-            else if (Needkey)
-                interactionText.text = "Hold [E] to Unlock";
-            else
-                interactionText.text = "Press [E] to Open";
+            ShowDoorPrompt();
         }
     }
 
@@ -200,6 +245,7 @@ public class OpenDoor : MonoBehaviour
         if (!other.CompareTag("Player"))
             return;
 
+        ReleaseHinge();
         playerInside = false;
         holdTimer = 0;
         showingResult = false;

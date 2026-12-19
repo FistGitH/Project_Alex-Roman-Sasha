@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 771041bc5e619654ba2652e0d0850db3
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 217626
+  packageName: Day Control - light cycle manager
+  packageVersion: 1.0
+  assetPath: Assets/Day Control/Samples/Scenes/DayControl_Profiles/Post Profile.asset
+  uploadId: 491292

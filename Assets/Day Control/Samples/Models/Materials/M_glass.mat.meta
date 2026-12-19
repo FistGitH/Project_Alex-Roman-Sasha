@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: e4e9142765fff994e86dee3f9ddb307c
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 217626
+  packageName: Day Control - light cycle manager
+  packageVersion: 1.0
+  assetPath: Assets/Day Control/Samples/Models/Materials/M_glass.mat
+  uploadId: 491292

@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: f1ca2ad23e1fada4a8538480a31a9b40
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 217626
+  packageName: Day Control - light cycle manager
+  packageVersion: 1.0
+  assetPath: Assets/Day Control/Samples/Scenes/DayControl.unity
+  uploadId: 491292

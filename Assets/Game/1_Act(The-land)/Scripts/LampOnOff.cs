@@ -29,6 +29,9 @@ public class LampOnOff : MonoBehaviour
 
         if (playerNear && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
         {
+            var lens=GetComponent<Collider>();
+            var viewer=Camera.main;
+            FieldHands.Reach(viewer ? lens.ClosestPoint(viewer.transform.position) : lens.bounds.center,pointFinger:true);
             lightObject.SetActive(!lightObject.activeSelf);
 
             hasBeenUsed = true;

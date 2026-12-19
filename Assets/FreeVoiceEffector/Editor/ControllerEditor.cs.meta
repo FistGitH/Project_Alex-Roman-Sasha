@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: af8905dd276757a4b8b2257e675e58b8
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 279262
+  packageName: Free Voice Effector
+  packageVersion: 1.0.0
+  assetPath: Assets/FreeVoiceEffector/Editor/ControllerEditor.cs
+  uploadId: 651435

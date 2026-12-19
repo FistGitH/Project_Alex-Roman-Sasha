@@ -16,6 +16,18 @@ public class SettingsManager : MonoBehaviour
 
     [Header("Graphics")]
     public bool highQuality = true;
+    public int Preset { get; private set; } = 2;
+
+    void ApplyPreset(int value)
+    {
+        Preset = Mathf.Clamp(value,0,3);
+        highQuality = Preset >= 2;
+        QualitySettings.SetQualityLevel(Mathf.Min(QualitySettings.names.Length - 1, Preset == 0 ? 0 : 1));
+        QualitySettings.lodBias = new[] { .8f, 1f, 1.5f, 2f }[Preset];
+        QualitySettings.anisotropicFiltering = Preset < 2 ? AnisotropicFiltering.Enable : AnisotropicFiltering.ForceEnable;
+        QualitySettings.globalTextureMipmapLimit = Preset == 0 ? 1 : 0;
+        CampaignScene.UpdateCameras(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), Preset);
+    }
 
 
 
@@ -25,7 +37,7 @@ public class SettingsManager : MonoBehaviour
 
     public VolumeProfile volumeProfile;
 
-    private ColorAdjustments colorAdjustments;
+
 
 
 
@@ -53,47 +65,18 @@ public class SettingsManager : MonoBehaviour
 
     private void Awake()
     {
-        if (Instance == null)
-        {
-            Instance = this;
+        // The current lobby's sliders reference this scene's instance.
+        if (Instance && Instance != this) Destroy(Instance.gameObject);
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
 
-            DontDestroyOnLoad(gameObject);
-
-
-            SetupBrightness();
-
-
-            SaveDefaultSettings();
-
-
-            LoadSettings();
-        }
-        else
-        {
-            Destroy(gameObject);
-        }
+        SaveDefaultSettings();
+        LoadSettings();
     }
 
 
 
     // ================= BRIGHTNESS SETUP =================
-
-    void SetupBrightness()
-    {
-        if (volumeProfile != null)
-        {
-            volumeProfile.TryGet(out colorAdjustments);
-
-
-            if (colorAdjustments == null)
-            {
-                colorAdjustments =
-                    volumeProfile.Add<ColorAdjustments>(true);
-            }
-        }
-    }
-
-
 
     // ================= SAVE FIRST SETTINGS =================
 
@@ -172,17 +155,12 @@ public class SettingsManager : MonoBehaviour
 
     public void SetQuality(int quality)
     {
-        highQuality = quality == 1;
-
-
-        QualitySettings.SetQualityLevel(
-            quality
-        );
+        ApplyPreset(quality);
 
 
         PlayerPrefs.SetInt(
-            "Quality",
-            quality
+            "GraphicsPreset",
+            Preset
         );
 
         PlayerPrefs.Save();
@@ -197,11 +175,7 @@ public class SettingsManager : MonoBehaviour
         brightness = value;
 
 
-        if (colorAdjustments != null)
-        {
-            colorAdjustments.postExposure.value =
-                brightness;
-        }
+        CampaignScene.SetBrightness(brightness);
 
 
         PlayerPrefs.SetFloat(
@@ -281,15 +255,10 @@ public class SettingsManager : MonoBehaviour
         int quality = PlayerPrefs.GetInt(
             "DefaultQuality",
             1
-        );
+        ) == 0 ? 0 : 2;
 
 
-        highQuality = quality == 1;
-
-
-        QualitySettings.SetQualityLevel(
-            quality
-        );
+        ApplyPreset(quality);
 
 
 
@@ -299,11 +268,7 @@ public class SettingsManager : MonoBehaviour
         );
 
 
-        if (colorAdjustments != null)
-        {
-            colorAdjustments.postExposure.value =
-                brightness;
-        }
+        CampaignScene.SetBrightness(brightness);
 
 
 
@@ -343,8 +308,8 @@ public class SettingsManager : MonoBehaviour
 
 
         PlayerPrefs.SetInt(
-            "Quality",
-            quality
+            "GraphicsPreset",
+            Preset
         );
 
 
@@ -397,17 +362,12 @@ public class SettingsManager : MonoBehaviour
         // Quality
 
         int quality = PlayerPrefs.GetInt(
-            "Quality",
-            1
+            "GraphicsPreset",
+            PlayerPrefs.GetInt("Quality",1) == 0 ? 0 : 2
         );
 
 
-        highQuality = quality == 1;
-
-
-        QualitySettings.SetQualityLevel(
-            quality
-        );
+        ApplyPreset(quality);
 
 
 
@@ -419,11 +379,7 @@ public class SettingsManager : MonoBehaviour
         );
 
 
-        if (colorAdjustments != null)
-        {
-            colorAdjustments.postExposure.value =
-                brightness;
-        }
+        CampaignScene.SetBrightness(brightness);
 
 
 

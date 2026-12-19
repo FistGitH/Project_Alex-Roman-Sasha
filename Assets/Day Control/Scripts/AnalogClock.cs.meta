@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 4e0f42046a154dd4bbb004bf4af1e14b
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 217626
+  packageName: Day Control - light cycle manager
+  packageVersion: 1.0
+  assetPath: Assets/Day Control/Scripts/AnalogClock.cs
+  uploadId: 491292

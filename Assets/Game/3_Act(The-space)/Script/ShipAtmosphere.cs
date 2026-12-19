@@ -238,7 +238,7 @@ public sealed partial class ShipChapter
         var bloom=profile.Add<UnityEngine.Rendering.Universal.Bloom>();
         bloom.intensity.Override(.13f);bloom.threshold.Override(1.3f);bloom.clamp.Override(3.2f);
         var grading=profile.Add<UnityEngine.Rendering.Universal.ColorAdjustments>();
-        grading.postExposure.Override(-.32f);
+        grading.postExposure.Override(-.13f + (SettingsManager.Instance ? SettingsManager.Instance.brightness : 0f));
         if(sunlight){sunlight.intensity*=.62f;sunlight.color=Color.Lerp(sunlight.color,new Color(.83f,.89f,1),.3f);}
     }
     ParticleSystem airborneDust;

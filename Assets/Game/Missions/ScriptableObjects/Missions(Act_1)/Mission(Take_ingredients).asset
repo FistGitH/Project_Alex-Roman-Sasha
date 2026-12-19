@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   missionID: land.fridge
   title: Breakfast ingredients
-  description: Take the ingredients from the refrigerator.
+  description: Take two eggs from the fridge.
   type: 1
   targetID: Fridge
   requiredAmount: 1
-  nextMission: {fileID: 11400000, guid: cbca06d5a7f5e6e48a93b075dd5ea544, type: 2}
+  nextMission: {fileID: 11400000, guid: f91bbdf9d2884975b24ec04bfba42f68, type: 2}

@@ -67,15 +67,15 @@ public sealed partial class ShipChapter
             Rect cell=new Rect(panel.x+18+j*step,panel.y+(pack?46:145),54,54);
             Fill(cell,new Color(.12f,.18f,.19f));if(it && i!=dragging){
                 GUI.DrawTextureWithTexCoords(cell,it.data.pic.texture,SpriteUV(it));
-                if(it.amount>1)GUI.Label(cell,it.amount.ToString());
+                if(it.amount>1)CampaignText.Label(cell,it.amount.ToString());
             }
             if(cell.Contains(e.mousePosition) && e.button==0){
                 if(e.type==EventType.MouseDown && it){dragging=i;e.Use();}
                 else if(e.type==EventType.MouseUp && dragging>=0){Transfer(dragging,i);dragging=-1;e.Use();}
             }
         }
-        GUI.Label(new Rect(panel.x+18,panel.y+116,width-36,26),"QUICK SLOTS");
-        GUI.Label(new Rect(panel.x+18,panel.y+216,width-36,26),"Drag to move    /    E or Esc to close");
+        CampaignText.Label(new Rect(panel.x+18,panel.y+116,width-36,26),"QUICK SLOTS");
+        CampaignText.Label(new Rect(panel.x+18,panel.y+216,width-36,26),"Drag to move    /    E to close");
         if(dragging>=0 && Slots(dragging)[SlotIndex(dragging)] is item held){
             GUI.DrawTextureWithTexCoords(new Rect(e.mousePosition-Vector2.one*22,Vector2.one*44),held.data.pic.texture,SpriteUV(held));
             if(e.type==EventType.MouseUp)dragging=-1;

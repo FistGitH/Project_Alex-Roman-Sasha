@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 47b9105090e174943bb6443772f58b43
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 217626
+  packageName: Day Control - light cycle manager
+  packageVersion: 1.0
+  assetPath: Assets/Day Control/Samples/Models/Prefab/lamp.prefab
+  uploadId: 491292

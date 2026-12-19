@@ -8,7 +8,7 @@ public class check : MonoBehaviour
 
     void Update()
     {
-        if (!obj1.activeSelf && !obj2.activeSelf && !obj3.activeSelf)
+        if ((!obj1 || !obj1.activeSelf) && (!obj2 || !obj2.activeSelf) && (!obj3 || !obj3.activeSelf))
         {
             Destroy(gameObject);
         }

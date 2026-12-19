@@ -10,20 +10,28 @@ public class key : MonoBehaviour
     public string playertag = "Player";
     public string interactivemessage = "press E to pick up the key";
     private bool playernear;
+    public bool Released { get; set; }
+    private bool Managed => gameObject.scene.name == "UnderWaterBase_Scene";
+
+    public void TakeCard()
+    {
+        if (!door) return;
+        FieldHands.Reach(transform.position);
+        door.GiveKey();
+        if (ipanel) ipanel.SetActive(false);
+        gameObject.SetActive(false);
+        Destroy(gameObject);
+    }
 
     void Update()
     {
-        if (Keyboard.current.eKey.isPressed && playernear)
-        {
-            door.GiveKey();
-            ipanel.SetActive(false);
-            Destroy(gameObject);
-        }
+        if (!Managed && playernear && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+            TakeCard();
     }
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (collision.gameObject.tag == playertag)
+        if (!Managed && collision.gameObject.CompareTag(playertag))
         {
             playernear = true;
             text.text = interactivemessage;
@@ -33,7 +41,7 @@ public class key : MonoBehaviour
 
     private void OnCollisionExit(Collision collision)
     {
-        if (collision.gameObject.tag == playertag)
+        if (!Managed && collision.gameObject.CompareTag(playertag))
         {
             playernear = false;
             ipanel.SetActive(false);

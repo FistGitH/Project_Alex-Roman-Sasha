@@ -16,58 +16,23 @@ public class button : MonoBehaviour
     public bool openable;
     public bool playernear;
 
-    private void Awake()
+    public void Activate()
     {
-        if(source != null)
-        {
-            if(clicksound != null && source.clip == null)
-            {
-                source.clip = clicksound;
-            }
-        }
-    }
-
-    void Update()
-    {
-        if(openable && playernear && Keyboard.current.eKey.isPressed)
-        {
-            gk.delete_obstacle();
-            source.Play();
-            playernear = false;
-            ipanel.SetActive(false);
-            gameObject.SetActive(false);
-        }
-    }
-
-    public void fix()
-    {
-        openable = true;
+        if (!openable || !playernear || !gk) return;
+        if (clicksound) AudioSource.PlayClipAtPoint(clicksound, transform.position);
+        else if (source && source.clip) AudioSource.PlayClipAtPoint(source.clip, transform.position);
+        gk.delete_obstacle();
+        playernear = false;
+        gameObject.SetActive(false);
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.gameObject.tag == playertag)
-        {
-            ipanel.SetActive(true);
-            playernear = true;
-            if (openable)
-            {
-                text.text = message1;
-            }
-            else
-            {
-                text.text = message2;
-            }
-        }
+        if (other.CompareTag(playertag)) playernear = true;
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (other.gameObject.tag == playertag)
-        {
-            playernear = false;
-            ipanel.SetActive(false);
-        }
+        if (other.CompareTag(playertag)) playernear = false;
     }
 }
-
