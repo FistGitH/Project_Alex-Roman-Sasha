@@ -12,7 +12,7 @@ public sealed class OfficeVisit : MonoBehaviour
     OpenDoor[] doors;
     int line;
     float fade;
-    public static readonly Vector3 Reception = new(-25,0,-20);
+    public static readonly Vector3 Reception = new(-25.45f,0,-23.25f);
     public static readonly Vector3 Boss = new(-17,0,-10);
     readonly string[] dialogue = {
         "Reception   /   Speak with the coordinator.",
@@ -64,10 +64,15 @@ public sealed class OfficeVisit : MonoBehaviour
             near=false;
             break;
         }
+        bool speaking=GetComponent<StreetLife>()?.Speaking==true;
+        if(speaking)hint="...";
+        goal.fontSizeMax=CampaignPause.CaptionSize+2;
+        goal.fontStyle=CampaignPause.Bold?FontStyles.Bold:FontStyles.Normal;
         goal.text=dialogue[line]+"\n<size=75%>"+hint+"</size>";
-        if(near && Keyboard.current!=null && Keyboard.current.eKey.wasPressedThisFrame)
+        if(near && !speaking && Keyboard.current!=null && Keyboard.current.eKey.wasPressedThisFrame)
         {
             if(line<4)GetComponent<StreetLife>()?.Say(new[]{"desk","signal","ocean","mission"}[line],target,line==0?1:.82f);
+            if(line==1)GetComponent<CampaignScene>()?.Pulse(1,.17f,1.3f);
             line++;CampaignSave.Data.office=Mathf.Min(line,4);CampaignSave.Write();
         }
     }

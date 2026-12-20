@@ -23,9 +23,121 @@ public sealed class ShipStalker : MonoBehaviour
     AudioLowPassFilter footFilter;
     float nextListen, nextSearch, searchUntil;
     Vector3 lastSignal;
-    bool searching;
+    float nextMimic;
+    struct Shelter
+    {
+        public Vector3 place;
+        public float seenAt, retry;
+        public int visits;
+    }
+    readonly Shelter[] observed = new Shelter[5];
+    AudioSource mimic;
+    public Light Beam { get; set; }
+    public float Danger { get; private set; }
+
+    public void ObserveCover(Vector3 place,bool witnessed)
+    {
+        if(!witnessed)return;
+        int slot=0;
+        for(int i=0;i<observed.Length;i++){
+            var entry=observed[i];
+            if(entry.visits>0 && (entry.place-place).sqrMagnitude<3){
+                int repeat=Time.time-entry.seenAt<150?entry.visits:0;
+                observed[i]=new Shelter{place=place,seenAt=Time.time,visits=Mathf.Min(4,repeat+1)};
+                return;
+            }
+            if(entry.visits==0 || entry.seenAt<observed[slot].seenAt)slot=i;
+        }
+        observed[slot]=new Shelter{place=place,seenAt=Time.time,visits=1};
+    }
+
+    bool CheckRememberedShelter()
+    {
+        int best=-1;
+        float chance=0;
+        for(int i=0;i<observed.Length;i++){
+            var entry=observed[i];
+            if(entry.visits==0 || Time.time<entry.retry)continue;
+            float age=Time.time-entry.seenAt;
+            if(age>150 || (entry.place-lastSignal).sqrMagnitude>144)continue;
+            float score=Mathf.Min(.68f,.18f*entry.visits)*Mathf.Clamp01((150-age)/90);
+            if(score>chance){best=i;chance=score;}
+        }
+        if(best<0 || Random.value>=chance*CampaignPause.Challenge)return false;
+        int cell=Near(observed[best].place,4);
+        observed[best].retry=Time.time+12;
+        if(cell<0)return false;
+        interest=Point(cell);
+        nextSearch=Time.time+2.6f;
+        return true;
+    }
+
+    void Lure()
+    {
+        if(Time.time<nextMimic || Hidden || Random.value>.42f)return;
+        nextMimic=Time.time+Random.Range(32f,58f);
+        if(!mimic){
+            mimic=gameObject.AddComponent<AudioSource>();
+            mimic.spatialBlend=1;mimic.minDistance=2;mimic.maxDistance=20;
+            mimic.rolloffMode=AudioRolloffMode.Linear;mimic.dopplerLevel=0;
+            mimic.clip=CampaignVoice.Clip("lure") ?? Resources.Load<AudioClip>("StreetAudio/hello");
+            mimic.outputAudioMixerGroup=Resources.Load<CampaignArt>("CampaignArt").monsterBus;
+            mimic.volume=.36f;
+        }
+        mimic.pitch=Random.Range(.95f,1.02f);
+        if(mimic.clip)mimic.Play();
+    }
+    bool searching, retreating;
+    float ambushUntil, nextAmbush, lastSeen=-100, aggression;
+
+    void OnDestroy(){
+        if(player)player.Footfall-=Listen;
+    }
+
+    void Listen(Vector3 at,float radius){
+        if(!Hunting || !GridReady || Hidden || Time.time<nextListen || Time.time-lastSeen<.35f)return;
+        Vector3 from=transform.position;
+        if((at-from).sqrMagnitude>radius*radius)return;
+        Vector3 ear=from+Vector3.up*(InDuct(from)?.42f:.84f);
+        bool muffled=Physics.Linecast(ear,at+Vector3.up*.34f,out var obstruction,ObstacleMask,
+            QueryTriggerInteraction.Ignore) && obstruction.collider.attachedRigidbody!=playerBody;
+        if(muffled && Vector3.Distance(from,at)>radius*.43f)return;
+        nextListen=Time.time+.31f;
+        var error=Random.insideUnitCircle*(muffled?2.3f:.42f);
+        Noise(at+new Vector3(error.x,0,error.y),2.3f);
+    }
+
+    // Break line of sight from the last contact, never from the player's hidden position.
+    bool TryRetreat(){
+        if(Time.time<nextAmbush || Time.time-lastSeen>10 || CampaignPause.Challenge<.9f)return false;
+        nextAmbush=Time.time+18;
+        if(Random.value>.37f+.32f*aggression)return false;
+        for(int i=0;i<16;i++){
+            Vector2 dir=Random.insideUnitCircle.normalized*Random.Range(4f,8f);
+            int cell=Near(lastSignal+new Vector3(dir.x,0,dir.y),1);
+            if(cell<0 || InDuct(Point(cell)))continue;
+            Vector3 spot=Point(cell);
+            if(!Physics.Linecast(spot+Vector3.up*.8f,lastSignal+Vector3.up*.8f,out var wall,
+                ObstacleMask,QueryTriggerInteraction.Ignore) || wall.collider.attachedRigidbody==playerBody)continue;
+            Plan(spot);
+            if(route.Count<2 || route.Count>10)continue;
+            retreating=true;
+            interest=spot;
+            nextSearch=searchUntil=Time.time+8;
+            return true;
+        }
+        route.Clear();
+        return false;
+    }
+
     public void SetFootsteps(AudioClip clip){footsteps=gameObject.AddComponent<AudioSource>();footsteps.clip=clip;footsteps.loop=true;footsteps.spatialBlend=1;footsteps.minDistance=2;footsteps.maxDistance=23;footsteps.volume=.60f;footFilter=gameObject.AddComponent<AudioLowPassFilter>();footFilter.cutoffFrequency=18000;}
-    void Steps(bool moving){if(!footsteps || !footsteps.clip)return;footsteps.pitch=attraction?1.52f:.76f;if(moving && !footsteps.isPlaying)footsteps.Play();else if(!moving && footsteps.isPlaying)footsteps.Stop();}
+    float nextCaption;
+    void Steps(bool moving){
+        if(moving && footsteps && footsteps.clip && Time.time>=nextCaption){
+            CampaignPause.Describe("Heavy footsteps",transform.position,16,2);
+            nextCaption=Time.time+1.6f;
+        }
+        if(!footsteps || !footsteps.clip)return;footsteps.pitch=attraction?1.52f:.76f;if(moving && !footsteps.isPlaying)footsteps.Play();else if(!moving && footsteps.isPlaying)footsteps.Stop();}
     const int ObstacleMask=Physics.DefaultRaycastLayers;
 
     ShipCreature predator, deer;
@@ -33,7 +145,7 @@ public sealed class ShipStalker : MonoBehaviour
     int stage;
     float attackUntil, restUntil;
     bool lastRestSleeping;
-    public void StopHunt(){Hunting=false; Steps(false); if(hull)hull.enabled=false; windingUp=false; route.Clear();}
+    public void StopHunt(){Danger=0;retreating=false;ambushUntil=0;lastSeen=-100;aggression=0;if(mimic)mimic.Stop();Hunting=false; Steps(false); if(hull)hull.enabled=false; windingUp=false; route.Clear();}
     public void Strike(bool lethal)
     {
         attackUntil=Time.time+(lethal?1.3f:.8f);
@@ -54,6 +166,7 @@ public sealed class ShipStalker : MonoBehaviour
     public void Prepare(ShipStorySet art, Movement actor,Transform ventilation)
     {
         player=actor;
+        player.Footfall+=Listen;
         playerBody=actor.GetComponent<Rigidbody>();
         var solid=new GameObject("Predator body");
         solid.layer=2;
@@ -147,8 +260,17 @@ public sealed class ShipStalker : MonoBehaviour
         int i=Near(p,7);if(i<0)return;
         Show(Point(i),4);Hunting=true;hull.enabled=true;nextHit=Time.time+4;searching=false;searchUntil=memory=0;nextPlan=0;restUntil=0;attraction=false;
     }
+    public bool InvestigatePlayback(Vector3 at,float duration){
+        if(!Hunting || !GridReady || Time.time-lastSeen<.45f || (transform.position-at).sqrMagnitude>28*28)return false;
+        int cell=Near(at,4);
+        if(cell<0)return false;
+        Noise(Point(cell),duration);
+        return true;
+    }
     public void Noise(Vector3 at,float duration)
     {
+        retreating=false;
+        ambushUntil=0;
         interest=lastSignal=at;
         memory=Time.time+duration;
         nextSearch=memory;
@@ -158,12 +280,33 @@ public sealed class ShipStalker : MonoBehaviour
         nextPlan=0;
     }
 
+    CampaignScene evidence;
+    float inspected;
+    bool FollowTrail(){
+        if(CampaignPause.Challenge<.9f || Time.time<ambushUntil || retreating)return false;
+        if(!evidence)evidence=FindFirstObjectByType<CampaignScene>();
+        var eye=transform.position+Vector3.up*.72f;
+        if(!evidence || !evidence.VisibleTrail(eye,transform.forward,inspected,out var point,out float time))return false;
+        inspected=time;
+        int cell=Near(point,2);
+        if(cell<0)return false;
+        interest=lastSignal=Point(cell);
+        searching=true;
+        searchUntil=Time.time+4;
+        nextSearch=Time.time+1.4f;
+        return true;
+    }
     void Search()
     {
         if(Time.time<=memory) return;
         attraction=false;
         searching=Time.time<searchUntil;
-        if(!searching || Time.time<nextSearch) return;
+        if(Time.time<nextSearch)return;
+        if(FollowTrail() || !searching)return;
+        // Revisit only a shelter seen before losing sight. No access to hidden positions.
+        if(CheckRememberedShelter())return;
+        if(TryRetreat())return;
+        Lure();
         var offset=Random.insideUnitCircle*4.5f;
         int cell=Near(lastSignal+new Vector3(offset.x,0,offset.y),3);
         if(cell>=0) interest=Point(cell);
@@ -209,7 +352,18 @@ public sealed class ShipStalker : MonoBehaviour
         bool clear=distance<24 && (!Physics.Linecast(eye,p+Vector3.up*(InDuct(p)?.4f:.78f),
             out var hit,ObstacleMask,QueryTriggerInteraction.Ignore)||hit.collider.attachedRigidbody==playerBody);
         bool inView=distance<2.6f || Vector3.Dot(transform.forward,(p-transform.position).normalized)>.26f;
-        bool sight=!protectedPlayer && distance<19 && inView && clear;
+        bool lit=Beam && Beam.isActiveAndEnabled && Beam.intensity>2 && distance<Beam.range &&
+            Vector3.Dot(Beam.transform.forward,(eye-Beam.transform.position).normalized)>
+                Mathf.Cos(Beam.spotAngle*.5f*Mathf.Deg2Rad);
+        bool sight=!protectedPlayer && clear && ((distance<19 && inView) || lit);
+        if(sight){
+            lastSeen=Time.time;
+            retreating=false;
+            ambushUntil=0;
+        }
+        aggression=Mathf.MoveTowards(aggression,sight?1:0,Time.deltaTime*(sight?.12f:.045f));
+        float alarm=sight?1:protectedPlayer?0:attraction?.7f:searching?.38f:0;
+        Danger=Mathf.MoveTowards(Danger,alarm,Time.deltaTime*(alarm>Danger?2:.38f));
         if(footFilter) footFilter.cutoffFrequency=Mathf.Lerp(footFilter.cutoffFrequency,
             clear ? 18000 : 1150,1-Mathf.Exp(-11*Time.deltaTime));
         Vector3 target=p+Vector3.up*(InDuct(p)?.4f:.8f);
@@ -241,22 +395,27 @@ public sealed class ShipStalker : MonoBehaviour
                    !Physics.Raycast(target,lead.normalized,lead.magnitude,ObstacleMask,QueryTriggerInteraction.Ignore))
                     interest=p+lead;
             }
-            memory=Time.time+3;
+            memory=Time.time+(3+aggression*1.6f)*CampaignPause.Challenge;
             nextSearch=memory;
             searchUntil=memory+5;
             searching=false;
             attraction=true;
         }
-        else if(!protectedPlayer && Time.time>=nextListen)
-        {
-            nextListen=Time.time+.45f;
-            float speed=Vector3.ProjectOnPlane(playerBody.linearVelocity,Vector3.up).magnitude;
-            float audible=speed>5.6f ? 18 : speed>3 ? 8 : speed>.6f ? 2 : 0;
-            if(distance < audible*(clear ? 1 : .45f))
-            {
-                var error=Random.insideUnitCircle*(clear ? .5f : 2);
-                Noise(p+new Vector3(error.x,0,error.y),2.3f);
-            }
+        else if(retreating && ((interest-transform.position).sqrMagnitude<1 || Time.time>=searchUntil)){
+            retreating=false;
+            ambushUntil=Time.time+Random.Range(1.7f,3.4f);
+            searchUntil=ambushUntil+2;
+            nextSearch=nextPlan=ambushUntil;
+            route.Clear();
+        }
+        if(!sight && Time.time<ambushUntil){
+            Steps(false);
+            predator.Play("idle");
+            predator.LookAround(6);
+            var toward=Vector3.ProjectOnPlane(lastSignal-transform.position,Vector3.up);
+            if(toward.sqrMagnitude>.04f)
+                transform.forward=Vector3.Slerp(transform.forward,toward.normalized,Time.deltaTime*6);
+            return;
         }
         if(!sight && attraction)interest=lastSignal;
         if(attraction)restUntil=0;
@@ -287,7 +446,7 @@ public sealed class ShipStalker : MonoBehaviour
             if(delta.sqrMagnitude<.025f)route.Pop();
             else
             {
-                float step=(attraction?7.8f:1.55f)*Time.deltaTime;
+                float step=(attraction?(7.6f+.66f*aggression)*CampaignPause.Challenge:1.55f)*Time.deltaTime;
                 if(Physics.SphereCast(eye,.32f,delta.normalized,out var block,Mathf.Min(delta.magnitude,step+.03f),ObstacleMask,QueryTriggerInteraction.Ignore)
                     && block.collider.attachedRigidbody!=playerBody){route.Clear();nextPlan=Time.time+.17f;}
                 else{transform.forward=Vector3.Slerp(transform.forward,delta.normalized,Time.deltaTime*9);

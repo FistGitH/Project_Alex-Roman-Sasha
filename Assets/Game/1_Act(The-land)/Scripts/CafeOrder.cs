@@ -21,17 +21,10 @@ public sealed class CafeOrder : MonoBehaviour
     void Update()
     {
         hint=null;
+        if(!hands && customer && customer.View)hands=customer.View.GetComponent<PropHandling>();
         if(!customer || !customer.OnFoot || !hands || !props || Time.timeScale<=0)return;
         Vector3 p=transform.InverseTransformPoint(customer.transform.position);
-        if(served)
-        {
-            if(cup && hands.Held==cup && p.z< -3.55f)
-            {
-                hands.Drink();
-                cup=null;
-            }
-            return;
-        }
+        if(served)return;
         if(Mathf.Abs(p.x)>1.65f || p.z< -1.5f || p.z>.27f || hands.Held)return;
         if(drink==null)
         {
@@ -50,14 +43,7 @@ public sealed class CafeOrder : MonoBehaviour
         if(Vector3.Distance(point,customer.View.transform.position)>2.35f)return;
         cup=props.Serve(point);
         if(!cup)return;
-        var liquid=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        liquid.GetComponent<Collider>().enabled=false;
-        liquid.transform.SetParent(cup.transform,false);
-        liquid.transform.localScale=new Vector3(cup.Size.z*.81f,.001f,cup.Size.z*.81f);
-        liquid.transform.localPosition=cup.AxisOffset+Vector3.up*cup.Size.y*.32f;
-        var tint=new MaterialPropertyBlock();
-        tint.SetColor("_BaseColor",drink=="Tea"?new Color(.57f,.24f,.06f):new Color(.17f,.065f,.025f));
-        liquid.GetComponent<Renderer>().SetPropertyBlock(tint);
+        cup.Fill(drink=="Tea"?new Color(.57f,.24f,.06f):new Color(.17f,.065f,.025f));
         hands.Accept(cup);
         served=true;
     }

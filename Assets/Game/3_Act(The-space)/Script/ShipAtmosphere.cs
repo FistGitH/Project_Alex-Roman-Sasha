@@ -15,6 +15,54 @@ public sealed partial class ShipChapter
     readonly List<Hatch> hatches=new List<Hatch>();
     readonly List<Transform> strands=new List<Transform>();
     readonly List<Quaternion> wireRest=new List<Quaternion>();
+    readonly List<Vector3> strandCenters=new List<Vector3>();
+    readonly List<Vector2> swayState=new List<Vector2>();
+    SpriteRenderer condensation;
+    float nextExhale, fogAge;
+    void BreathOnGlass(float t){
+        if(condensation && condensation.enabled){
+            fogAge+=Time.deltaTime;
+            float amount=Mathf.SmoothStep(0,1,fogAge/.52f)*(1-Mathf.SmoothStep(0,1,(fogAge-.55f)/2.3f));
+            condensation.color=new Color(.69f,.82f,.89f,amount*.28f);
+            condensation.transform.localScale=Vector3.one*(.19f+.095f*Mathf.Min(1,fogAge));
+            if(fogAge>2.85f)condensation.enabled=false;
+        }
+        if(t<nextExhale || hidden || busy)return;
+        nextExhale=t+.15f;
+        var view=eyes.transform;
+        var origin=view.position-view.up*.073f;
+        if(!Physics.Raycast(origin,view.forward,out var hit,.59f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)
+            || Vector3.Dot(view.forward,hit.normal)>-.69f)return;
+        var surface=hit.collider.GetComponent<Renderer>();
+        if(!surface || surface.sharedMaterial!=exteriorGlass)return;
+        var bounds=surface.bounds;
+        var tangent=Vector3.Cross(Vector3.up,hit.normal).normalized;
+        if(Mathf.Abs(hit.normal.y)>.05f || !bounds.Contains(hit.point-hit.normal*.005f+tangent*.15f+Vector3.up*.14f)
+            || !bounds.Contains(hit.point-hit.normal*.005f-tangent*.15f-Vector3.up*.14f))return;
+        if(!condensation){
+            var texture=new Texture2D(96,96,TextureFormat.RGBA32,true);
+            var pixels=new Color32[96*96];
+            for(int y=0;y<96;y++)for(int x=0;x<96;x++){
+                float u=(x-48)/46f,v=(y-48)/38f;
+                float density=Mathf.PerlinNoise(x*.065f,y*.065f);
+                float edge=1-Mathf.SmoothStep(0,1,u*u+v*v+.26f*(density-.5f));
+                pixels[y*96+x]=new Color(1,1,1,edge*(.23f+.58f*density+.19f*Mathf.PerlinNoise(x*.43f,y*.43f)));
+            }
+            texture.SetPixels32(pixels);texture.Apply(true,true);assets.Add(texture);
+            var sprite=Sprite.Create(texture,new Rect(0,0,96,96),Vector2.one*.5f,96,0,SpriteMeshType.FullRect);
+            assets.Add(sprite);
+            condensation=new GameObject("Breath on observation window").AddComponent<SpriteRenderer>();
+            condensation.sprite=sprite;
+            var film=new Material(Shader.Find("Sprites/Default")){renderQueue=3010};
+            assets.Add(film);condensation.sharedMaterial=film;
+            condensation.color=Color.clear;
+        }
+        condensation.transform.SetPositionAndRotation(hit.point+hit.normal*.004f,Quaternion.LookRotation(-hit.normal,Vector3.up));
+        condensation.enabled=true;
+        fogAge=0;
+        nextExhale=t+3.1f;
+    }
+
     readonly List<Light> lamps=new List<Light>();
     readonly List<Light> flicker=new List<Light>();
     readonly List<float> watts=new List<float>();
@@ -31,6 +79,9 @@ public sealed partial class ShipChapter
         foreach(var t in transform.GetComponentsInChildren<Transform>(true)){
             if(t.name.StartsWith("wires",System.StringComparison.OrdinalIgnoreCase)){
                 strands.Add(t);wireRest.Add(t.localRotation);
+                var mesh=t.GetComponentInChildren<Renderer>();
+                strandCenters.Add(mesh?mesh.bounds.center:t.position);
+                swayState.Add(Vector2.zero);
             }
         }
         foreach(var l in transform.GetComponentsInChildren<Light>(true)){
@@ -105,6 +156,7 @@ public sealed partial class ShipChapter
             speaker.clip=original.clip;speaker.outputAudioMixerGroup=original.outputAudioMixerGroup;
             speaker.spatialBlend=1;speaker.loop=true;speaker.dopplerLevel=0;speaker.priority=190;
             speaker.rolloffMode=AudioRolloffMode.Linear;speaker.minDistance=.65f;speaker.maxDistance=7;
+            AcousticPath.Bind(speaker);
             speaker.volume=original.volume*.72f;speaker.Play();positions.Add(position);
         }
     }
@@ -151,6 +203,13 @@ public sealed partial class ShipChapter
         float t=Time.time;doorHint=null;
         if(airborneDust){
             bool interior=console!=ConsoleMode.EVA;
+            if(interior && torch && torch.isActiveAndEnabled && torch.intensity>.01f){
+                var pos=torch.transform.position;
+                var dir=torch.transform.forward;
+                float radius=Mathf.Max(.1f,torch.range);
+                dustFinish.SetVector("_BeamSource",new Vector4(pos.x,pos.y,pos.z,1/(radius*radius)));
+                dustFinish.SetVector("_BeamAxis",new Vector4(dir.x,dir.y,dir.z,Mathf.Cos(torch.spotAngle*.5f*Mathf.Deg2Rad)));
+            }else dustFinish.SetVector("_BeamSource",Vector4.zero);
             if(interior!=airborneDust.gameObject.activeSelf)airborneDust.gameObject.SetActive(interior);
         }
         if(t>=shadowReview){
@@ -176,9 +235,26 @@ public sealed partial class ShipChapter
             bool open=visitor || (playerNear && (d.open || (!busy && !hidden && Keyboard.current.eKey.wasPressedThisFrame)));
             if(playerNear && !d.open && !busy)doorHint="[E] Open passage hatch";
             if(open==d.open)continue;
+            if(open && !visitor && stalker.Hunting && Vector3.Distance(stalker.transform.position,d.root.position)<15)
+                stalker.Noise(d.root.position,2.4f);
+            AcousticPath.Door(d.root,open,true);
             d.open=open;if(d.bolt)d.bolt.SetActive(!open);if(d.animator)d.animator.SetBool("EnterTrigger",open);
         }
-        for(int i=0;i<strands.Count;i++)strands[i].localRotation=wireRest[i]*Quaternion.Euler(0,0,.32f*Mathf.Sin(t*.83f+i*.71f));
+        BreathOnGlass(t);
+        float dt=Mathf.Min(.04f,Time.deltaTime);
+        for(int i=0;i<strands.Count;i++){
+            var wire=strands[i];
+            if(!wire)continue;
+            var delta=strandCenters[i]-eyes.transform.position;
+            var swing=swayState[i];
+            if(delta.sqrMagnitude>900 && swing.sqrMagnitude<.0001f)continue;
+            float wake=Mathf.Clamp01(1-delta.sqrMagnitude/10);
+            float push=Vector3.Dot(body.linearVelocity,wire.right)*wake;
+            swing.y+=(Mathf.Clamp(push,-6,6)*17-23*swing.x-3.1f*swing.y)*dt;
+            swing.x+=swing.y*dt;
+            swayState[i]=swing;
+            wire.localRotation=wireRest[i]*Quaternion.Euler(0,0,.32f*Mathf.Sin(t*.83f+i*.71f)+Mathf.Clamp(swing.x,-3,3));
+        }
         for(int i=0;i<flicker.Count;i++){
             float phase=Mathf.Repeat(t+i*7.31f,18+i%7);
             flicker[i].intensity=watts[i]*(phase<.66f && Mathf.Sin(phase*47+i)>.1f?.24f:1);
@@ -228,8 +304,8 @@ public sealed partial class ShipChapter
         var cameraData=eyes.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
         if(!cameraData)cameraData=eyes.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
         cameraData.renderPostProcessing=true;
-        cameraData.antialiasing=UnityEngine.Rendering.Universal.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-        cameraData.antialiasingQuality=UnityEngine.Rendering.Universal.AntialiasingQuality.High;
+        // CampaignScene selects AA for all playable cameras, including the ship.
+
         var v=gameObject.AddComponent<UnityEngine.Rendering.Volume>();
         v.isGlobal=true;v.priority=80;
         var profile=v.profile;
@@ -239,8 +315,16 @@ public sealed partial class ShipChapter
         bloom.intensity.Override(.13f);bloom.threshold.Override(1.3f);bloom.clamp.Override(3.2f);
         var grading=profile.Add<UnityEngine.Rendering.Universal.ColorAdjustments>();
         grading.postExposure.Override(-.13f + (SettingsManager.Instance ? SettingsManager.Instance.brightness : 0f));
+        var sceneGrade=FindFirstObjectByType<CampaignScene>();
+        if(sceneGrade){
+            sceneGrade.BindDeck(grading);
+            var film=profile.Add<UnityEngine.Rendering.Universal.FilmGrain>();
+            film.intensity.Override(.035f);
+            sceneGrade.PictureProfile(bloom,film);
+        }
         if(sunlight){sunlight.intensity*=.62f;sunlight.color=Color.Lerp(sunlight.color,new Color(.83f,.89f,1),.3f);}
     }
+    Material dustFinish;
     ParticleSystem airborneDust;
     void DriftingDust(){
         var node=new GameObject("Airborne dust");node.transform.SetParent(eyes.transform,false);
@@ -255,7 +339,10 @@ public sealed partial class ShipChapter
         gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},
             new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,.22f),new GradientAlphaKey(.75f,.65f),new GradientAlphaKey(0,1)});
         fade.color=gradient;
-        var mat=new Material(Shader.Find("Sprites/Default"));mat.mainTexture=halo;assets.Add(mat);
+        var mat=dustFinish=new Material(Resources.Load<Shader>("AtmosphereMotes"));
+        var pack=Resources.Load<CampaignArt>("CampaignArt");
+        mat.mainTexture=pack && pack.airborne ? pack.airborne : halo;
+        assets.Add(mat);
         var r=node.GetComponent<ParticleSystemRenderer>();r.sharedMaterial=mat;r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         ps.Play();
     }

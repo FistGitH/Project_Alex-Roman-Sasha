@@ -6,7 +6,7 @@ public sealed class StationRecord : MonoBehaviour
     string id;
     Transform observer;
     bool focused;
-    public static bool Collected(int number) => PlayerPrefs.GetInt("Abyss.Note."+number)==1;
+    public static bool Collected(int number) => PlayerPrefs.GetInt(CampaignSave.Key("Abyss.Note."+number))==1;
 
     public static void Mount(int number,RaycastHit hit)
     {
@@ -17,7 +17,7 @@ public sealed class StationRecord : MonoBehaviour
         sheet.transform.SetPositionAndRotation(hit.point+hit.normal*.035f,Quaternion.LookRotation(-hit.normal,Vector3.up));
         sheet.transform.localScale=new Vector3(.26f,.34f,.008f);
         var record=sheet.AddComponent<StationRecord>();
-        record.id="Abyss.Note."+number;
+        record.id=CampaignSave.Key("Abyss.Note."+number);
         record.observer=FindFirstObjectByType<Movement>().View.transform;
         var label=new GameObject("Log number").AddComponent<TextMesh>();
         label.transform.SetPositionAndRotation(sheet.transform.position+hit.normal*.009f,sheet.transform.rotation);
@@ -35,8 +35,10 @@ public sealed class StationRecord : MonoBehaviour
         Vector3 delta=transform.position-observer.position;
         focused=delta.sqrMagnitude<5 && Vector3.Dot(observer.forward,delta.normalized)>.9f &&
             !Physics.Linecast(observer.position,transform.position,~0,QueryTriggerInteraction.Ignore);
+        if(focused)FocusLine.Offer(transform,4);
         if(!focused || Keyboard.current==null || !Keyboard.current.fKey.wasPressedThisFrame)return;
         FieldHands.Reach(transform.position);
+        FindFirstObjectByType<CampaignScene>()?.Pulse(.76f,.12f,.25f);
         PlayerPrefs.SetInt(id,1);
         PlayerPrefs.Save();CampaignSave.Write();
 

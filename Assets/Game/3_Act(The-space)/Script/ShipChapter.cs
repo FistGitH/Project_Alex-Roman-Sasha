@@ -71,6 +71,8 @@ public sealed partial class ShipChapter : MonoBehaviour
         torch=new GameObject("Hand torch").AddComponent<Light>();
         torch.transform.SetParent(eyes.transform,false);torch.transform.localPosition=new Vector3(.12f,-.16f,.15f);
         torch.type=LightType.Spot;torch.range=17;torch.spotAngle=60;torch.intensity=5;torch.shadows=LightShadows.Hard;torch.enabled=false;
+        stalker.Beam=torch;
+        FindFirstObjectByType<CampaignPause>()?.Track(stalker);
         radio=gameObject.AddComponent<AudioSource>();effects=gameObject.AddComponent<AudioSource>();
         radio.playOnAwake=effects.playOnAwake=false;radio.priority=12;
         knock=Sound("Hull knock",.24f,91,.75f);hum=Sound("Load relay",.78f,64,.15f);
@@ -152,6 +154,7 @@ public sealed partial class ShipChapter : MonoBehaviour
         if(beat==Beat.Nasa){if(keys.eKey.wasPressedThisFrame)StartCoroutine(NasaCall());return;}
         if(beat==Beat.Inspect&&Time.time>=nextKnock){nextKnock=Time.time+28;StartCoroutine(Knocks());}
         focus=Closest();
+        if(focus!=null)FocusLine.Offer(focus.t,3);
         if(keys.fKey.wasPressedThisFrame)offHand=offHand==bag.SelectedItem?null:bag.SelectedItem;
         if(ownsPack && focus==null && doorHint==null && keys.eKey.wasPressedThisFrame){TogglePack(true);return;}
         if(beat==Beat.Board&&focus!=null&&focus.use==Use.Release&&keys.eKey.isPressed)
@@ -305,6 +308,7 @@ public sealed partial class ShipChapter : MonoBehaviour
             (!Physics.Linecast(stalker.Adult.Face,eyes.transform.position,out var witnessHit,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) || witnessHit.rigidbody==body);
         if(entering)
         {
+            if(stalker.Hunting)stalker.ObserveCover(seat.position,witnessed);
             shelter = target;
             inDrum = seat.GetComponent<CapsuleCollider>() != null;
             outside = body.position;
@@ -380,11 +384,14 @@ public sealed partial class ShipChapter : MonoBehaviour
         }
         busy = false;
     }
+    float bleedingUntil;
+    public bool LeavingTrail=>wounds>0 && wounds<3 && !hidden && !busy && Time.time<bleedingUntil;
     void Hit()
     {
         if(packOpen)TogglePack(false);
         if(busy||hidden)return;
         bool lethal=++wounds>=3;bloodTime=Time.time;
+        bleedingUntil=Time.time+(wounds==1?7:13);
         if(!lethal)effects.PlayOneShot(wounds==1?hurtA:hurtB,.85f);
         stalker.Strike(lethal);
         hurtUntil=Time.time+.55f;

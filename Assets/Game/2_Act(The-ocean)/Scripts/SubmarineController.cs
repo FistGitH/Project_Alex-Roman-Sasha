@@ -50,6 +50,7 @@ public class SubmarineController : MonoBehaviour
     {
         if (IsDead || !isActiveAndEnabled || ScenePassage.Busy) return;
         sharkHits++;
+        CampaignPause.Describe("Hull impact",transform.position,24,3);
         Debug.Log($"Акула протаранила лодку: {sharkHits}/{hitsToDie}", this);
         if (sharkHits < hitsToDie) return;
 
@@ -78,6 +79,7 @@ public class SubmarineController : MonoBehaviour
     private Renderer[] hull;
     private FieldHands helm;
     private bool firstPerson;
+    public bool InsideCabin=>firstPerson;
 
     public void SetHelm(FieldHands hands)
     {

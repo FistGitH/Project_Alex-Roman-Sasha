@@ -8,6 +8,28 @@ public class MainMenu : MonoBehaviour
     private bool isLoading;
 
     private string destination;
+    private UnityEngine.UI.Button resume;
+    private string saved;
+    private TMPro.TMP_Text playLabel;
+    private string originalLabel;
+    private float confirmStarted;
+    private int confirmProfile;
+
+    private void CancelOverwrite()
+    {
+        if(confirmProfile!=0 && playLabel)playLabel.text=originalLabel;
+        confirmProfile=0;
+    }
+
+    private void Update()
+    {
+        if(confirmProfile==0)return;
+        var keyboard=UnityEngine.InputSystem.Keyboard.current;
+        var pad=UnityEngine.InputSystem.Gamepad.current;
+        if(!playLabel || !playLabel.isActiveAndEnabled || Time.unscaledTime-confirmStarted>6 ||
+           (keyboard!=null && keyboard.escapeKey.wasPressedThisFrame) ||
+           (pad!=null && pad.buttonEast.wasPressedThisFrame))CancelOverwrite();
+    }
 
     private void Start()
     {
@@ -15,27 +37,67 @@ public class MainMenu : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         var menu = FindFirstObjectByType<CanvasManager>();
         if (!menu) return;
+        var play=menu.EveryButton.transform.Find("Play_button");
+        var launch=play?play.GetComponentInChildren<UnityEngine.UI.Button>(true):null;
+        playLabel=launch?launch.GetComponentInChildren<TMPro.TMP_Text>(true):null;
         var row = menu.EveryButton.transform.Find("Continue_button");
-        var resume = row ? row.GetComponentInChildren<UnityEngine.UI.Button>(true) : null;
+        resume = row ? row.GetComponentInChildren<UnityEngine.UI.Button>(true) : null;
         if (!resume) return;
+        resume.onClick.AddListener(ContinueSelected);
+        RefreshContinue();
+    }
+
+    private void ContinueSelected()
+    {
+        if(isLoading || !resume.interactable)return;
+        CampaignSave.Resume(saved);
+        StartJourney(saved);
+    }
+
+#if !ABYSS_DEMO
+    internal bool SwitchProfile(int index)
+    {
+        if(isLoading || !resume || !CampaignSave.SelectProfile(index))return false;
+        CancelOverwrite();
+        RefreshContinue();
+        return true;
+    }
+#endif
+    private void RefreshContinue()
+    {
         #if ABYSS_DEMO
-        string saved = "";
+        saved = "";
 #else
-        string saved = PlayerPrefs.GetString("CampaignScene", PlayerPrefs.HasKey("CurrentMissionID") ? "TheLand_Scene" : "");
+        saved = PlayerPrefs.GetString(CampaignSave.Key("CampaignScene"), PlayerPrefs.HasKey(CampaignSave.Key("CurrentMissionID")) ? "TheLand_Scene" : "");
 #endif
         if(CampaignScene.Playable(CampaignSave.Data.scene))saved=CampaignSave.Data.scene;
         resume.interactable = CampaignScene.Playable(saved) && Application.CanStreamedLevelBeLoaded(saved);
-        if (resume.interactable) resume.onClick.AddListener(() => {CampaignSave.Resume(saved);StartJourney(saved);});
+
     }
 
     public void LoadGame()
     {
         if (isLoading) return;
+#if !ABYSS_DEMO
+        if(resume && resume.interactable){
+            if(!playLabel){Debug.LogError("Cannot confirm replacing the current save.");return;}
+            if(confirmProfile!=CampaignSave.Profile || Time.unscaledTime-confirmStarted>6){
+                CancelOverwrite();
+                originalLabel=playLabel.text;
+                confirmProfile=CampaignSave.Profile;
+                confirmStarted=Time.unscaledTime;
+                playLabel.text="Overwrite slot "+confirmProfile+"?";
+                return;
+            }
+            if(Time.unscaledTime-confirmStarted<.55f)return;
+            CancelOverwrite();
+        }
+#endif
         CampaignSave.Begin();
         #if ABYSS_DEMO
         StartJourney("Pier_Scene");
 #else
-        PlayerPrefs.DeleteKey("CampaignScene");
+        PlayerPrefs.DeleteKey(CampaignSave.Key("CampaignScene"));
         if (MissionManager.Instance) MissionManager.Instance.ResetProgress();
         else MissionManager.ClearSave();
         StartJourney("OpeningCutScene");

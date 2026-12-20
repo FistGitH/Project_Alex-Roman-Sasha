@@ -240,6 +240,7 @@ public sealed class PierRepair : MonoBehaviour
                 if (range < distance) { closest = supply; distance = range; }
             }
             bool near = distance <= 3.5f && Mathf.Abs(player.position.y - closest.position.y) < 3f;
+            if(near)FocusLine.Offer(closest.pickup.transform,3);
             string hint = near ? "[E] Take " + closest.part :
                 $"{closest.location} - {closest.part} ({Mathf.RoundToInt(distance)} m)    /    {Bearing(closest.position)}";
             hud.text = $"Submarine repairs   {collected}/{supplies.Length}\n<size=75%>{hint}</size>";

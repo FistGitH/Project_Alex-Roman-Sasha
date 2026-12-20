@@ -18,11 +18,58 @@ public class SettingsManager : MonoBehaviour
     public bool highQuality = true;
     public int Preset { get; private set; } = 2;
 
+    UniversalRenderPipelineAsset runtimePipeline;
+    RenderPipelineAsset originalPipeline;
+
+    void ReleasePipeline()
+    {
+        if(!runtimePipeline)return;
+        if(QualitySettings.renderPipeline==runtimePipeline)
+            QualitySettings.renderPipeline=originalPipeline;
+        Destroy(runtimePipeline);
+        runtimePipeline=null;
+    }
+
+    void OnDestroy(){
+        ReleasePipeline();
+        if(Instance==this)Instance=null;
+    }
+
+    void ApplyRendering()
+    {
+        // Both desktop quality levels reference the same project asset.
+        // Set options on a session copy so Play Mode cannot dirty that asset.
+        int quality=Mathf.Min(QualitySettings.names.Length-1,Preset==0?0:1);
+        if(quality!=QualitySettings.GetQualityLevel()){
+            ReleasePipeline();
+            QualitySettings.SetQualityLevel(quality);
+        }
+        if(!runtimePipeline){
+            originalPipeline=QualitySettings.renderPipeline;
+            var source=(originalPipeline ? originalPipeline : GraphicsSettings.defaultRenderPipeline) as UniversalRenderPipelineAsset;
+            if(!source)return;
+            runtimePipeline=Instantiate(source);
+            runtimePipeline.name="Campaign rendering";
+            runtimePipeline.hideFlags=HideFlags.DontSave;
+        }
+        bool fsr=Preset<2 && FSRUtils.IsSupported();
+        runtimePipeline.msaaSampleCount=1;
+        runtimePipeline.renderScale=fsr?(Preset==0?.75f:.86f):1;
+        runtimePipeline.upscalingFilter=fsr?UpscalingFilterSelection.FSR:UpscalingFilterSelection.Auto;
+        runtimePipeline.fsrOverrideSharpness=fsr;
+        runtimePipeline.fsrSharpness=.58f;
+        runtimePipeline.shadowDistance=Preset switch{0=>24,1=>38,2=>58,_=>82};
+        runtimePipeline.mainLightShadowmapResolution=Preset switch{0=>1024,3=>4096,_=>2048};
+        runtimePipeline.additionalLightsShadowmapResolution=Preset>=2?4096:2048;
+        if(QualitySettings.renderPipeline!=runtimePipeline)
+            QualitySettings.renderPipeline=runtimePipeline;
+    }
+
     void ApplyPreset(int value)
     {
         Preset = Mathf.Clamp(value,0,3);
         highQuality = Preset >= 2;
-        QualitySettings.SetQualityLevel(Mathf.Min(QualitySettings.names.Length - 1, Preset == 0 ? 0 : 1));
+        ApplyRendering();
         QualitySettings.lodBias = new[] { .8f, 1f, 1.5f, 2f }[Preset];
         QualitySettings.anisotropicFiltering = Preset < 2 ? AnisotropicFiltering.Enable : AnisotropicFiltering.ForceEnable;
         QualitySettings.globalTextureMipmapLimit = Preset == 0 ? 1 : 0;
@@ -66,7 +113,7 @@ public class SettingsManager : MonoBehaviour
     private void Awake()
     {
         // The current lobby's sliders reference this scene's instance.
-        if (Instance && Instance != this) Destroy(Instance.gameObject);
+        if (Instance && Instance != this) { Instance.ReleasePipeline(); Destroy(Instance.gameObject); }
         Instance = this;
         DontDestroyOnLoad(gameObject);
 

@@ -15,8 +15,39 @@ public class Movement : MonoBehaviour
     [SerializeField] private AudioClip[] runSounds;
     [SerializeField] private AudioClip jumpSound;
     [SerializeField] private AudioClip tiredSound;
+    private AudioSource breathing;
+    private float breathVolume;
+    private void OnDisable()
+    {
+        if(breathing)breathing.Stop();
+        breathVolume=0;
+    }
+
+    private void Breathe()
+    {
+        if(!tiredSound || Time.timeScale<=0)return;
+        float effort=MorningBusy || inCar ? 0 : Mathf.SmoothStep(0,1,Mathf.InverseLerp(.32f,.96f,Fatigue));
+        float target=effort*(exhausted?.42f:.27f);
+        breathVolume=Mathf.MoveTowards(breathVolume,target,Time.deltaTime*(target>breathVolume?.24f:.12f));
+        if(breathVolume<.002f){
+            if(breathing && breathing.isPlaying)breathing.Stop();
+            return;
+        }
+        if(!breathing){
+            breathing=gameObject.AddComponent<AudioSource>();
+            breathing.playOnAwake=false;
+            breathing.clip=tiredSound;
+            breathing.loop=true;
+            breathing.spatialBlend=0;
+            if(audioSource)breathing.outputAudioMixerGroup=audioSource.outputAudioMixerGroup;
+        }
+        breathing.volume=breathVolume;
+        breathing.pitch=.92f+.17f*effort;
+        if(!breathing.isPlaying && !AudioListener.pause)breathing.Play();
+    }
 
     private float stepTimer;
+    bool footContact;
     private AudioSource foot;
 
     [Header("Footsteps")]
@@ -54,7 +85,19 @@ public class Movement : MonoBehaviour
 
     [Header("Jump")]
     public float jumpForce = 7f;
-    public bool Airborne => jumps != 0;
+    public bool Airborne => jumps != 0 || falling;
+    bool falling;
+    public float StridePhase { get; private set; }
+    public bool OnSteps => onSteps;
+    float landedAt=-1,impact;
+    public float ShadeEyes {get;internal set;}
+    public float Fatigue=>1-Mathf.Clamp01(stamina/Mathf.Max(.01f,maxStamina));
+    public float Landing{
+        get{
+            float t=Mathf.Clamp01((Time.time-landedAt)/.39f);
+            return impact*Mathf.Sin(2*Mathf.PI*t)*(1-t)*(1-t);
+        }
+    }
 
     [Header("Ladder")]
     [SerializeField] private Transform ladderDirection;
@@ -123,7 +166,7 @@ public class Movement : MonoBehaviour
     private int jumps;
 
     private float currentHeight;
-    private float bobTimer, stepOffset, stairLean;
+    private float stepOffset, stairLean;
     private float cameraOffsetY;
 
     private Vector3 currentVelocity;
@@ -180,7 +223,7 @@ public class Movement : MonoBehaviour
                 standCameraHeight=1.76f;
                 break;
         }
-        if (SettingsManager.Instance) mouseSensitivity *= SettingsManager.Instance.mouseSensitivity;
+        mouseSensitivity *= Mathf.Clamp(SettingsManager.Instance?SettingsManager.Instance.mouseSensitivity:PlayerPrefs.GetFloat("MouseSensitivity",1),.1f,5);
 
         move.action.Enable();
         jump.action.Enable();
@@ -232,6 +275,7 @@ public class Movement : MonoBehaviour
 
     private void Update()
     {
+        Breathe();
         if (MorningBusy) return;
         if (inCar || Time.timeScale <= 0)
             return;
@@ -248,9 +292,17 @@ public class Movement : MonoBehaviour
         }
 
         input = move.action.ReadValue<Vector2>();
+        var pad=Gamepad.current;
+        if(pad!=null){
+            var direction=pad.leftStick.ReadValue();
+            if(direction.sqrMagnitude>input.sqrMagnitude)input=direction;
+            var look=pad.rightStick.ReadValue()*Time.deltaTime;
+            rotY+=look.x*142;
+            rotX=Mathf.Clamp(rotX+look.y*(CampaignPause.Invert?103:-103),minLook,maxLook);
+        }
 
         // Прыжок
-        if (jump.action.WasPressedThisFrame())
+        if (jump.action.WasPressedThisFrame() || (pad!=null && pad.buttonSouth.wasPressedThisFrame))
         {
             jumpPressed = true;
         }
@@ -277,20 +329,12 @@ public class Movement : MonoBehaviour
                 );
         }
 
-        bool crouchRequested = Keyboard.current != null && Keyboard.current.leftCtrlKey.isPressed;
+        bool crouchRequested = (Keyboard.current != null && Keyboard.current.leftCtrlKey.isPressed) || (pad!=null && pad.buttonEast.isPressed);
         isCrouching = crouchRequested || !CheckCanStand();
 
-        if (Keyboard.current != null)
-        {
-
-            // Бег
-            isRunning =
-                Keyboard.current.leftShiftKey.isPressed &&
-                input.sqrMagnitude > 0.01f &&
-                !isCrouching &&
-                !exhausted;
-        }
-
+        isRunning=((Keyboard.current!=null && Keyboard.current.leftShiftKey.isPressed) ||
+            (pad!=null && pad.leftStickButton.isPressed)) && input.sqrMagnitude>.01f &&
+            !isCrouching && !exhausted;
         HandleStamina();
         HandleFootsteps();
     }
@@ -356,17 +400,28 @@ public class Movement : MonoBehaviour
                 forward * input.y +
                 right * input.x
             ).normalized *
-            targetSpeed;
+            (targetSpeed * Mathf.Clamp01(input.magnitude));
 
         if (onSteps)
         {
             targetVelocity = Vector3.ClampMagnitude(targetVelocity,isRunning ? 4.3f : 3.1f);
             targetVelocity = Vector3.ProjectOnPlane(targetVelocity, stairNormal).normalized * targetVelocity.magnitude;
         }
-        float control =
-            IsGrounded() || isOnLadder
-                ? 1f
-                : airControl;
+        bool supported = IsGrounded();
+        falling = !isOnLadder && !supported && rb.linearVelocity.y < -.9f;
+        float control = supported || isOnLadder ? 1f : airControl;
+        if (supported && jumps == 0 && !isOnLadder)
+        {
+            float speedXZ = Vector3.ProjectOnPlane(rb.linearVelocity, Vector3.up).magnitude;
+            float interval = isCrouching ? .61f : isRunning ? Mathf.Clamp(runStepDelay,.25f,.31f)
+                : Mathf.Clamp(walkStepDelay,.36f,.47f);
+            float reference = isCrouching ? crouchSpeed : isRunning ? runSpeed : walkSpeed;
+            float cadence = Mathf.PI / interval * Mathf.Clamp(speedXZ / Mathf.Max(.1f,reference),0,1.18f);
+            if(onSteps)cadence=Mathf.Min(17,Mathf.Abs(rb.linearVelocity.x)*Mathf.PI/.315f);
+            float next=StridePhase + cadence * Time.fixedDeltaTime;
+            if((int)(next/Mathf.PI)!=(int)(StridePhase/Mathf.PI))footContact=true;
+            StridePhase = Mathf.Repeat(next, 2 * Mathf.PI);
+        }
 
         float smooth =
             targetVelocity.magnitude >
@@ -419,7 +474,7 @@ public class Movement : MonoBehaviour
                 climbVelocity;
         }
 
-        if(onSteps)jumpPressed=false;
+        if(onSteps || isOnLadder)jumpPressed=false;
         // JUMP
         if (jumpPressed &&
             !isOnLadder)
@@ -497,7 +552,7 @@ public class Movement : MonoBehaviour
             Vector3.up *
             currentCameraHeight;
 
-        cameraPosition.y += cameraOffsetY + stepOffset;
+        if(CampaignPause.Sway)cameraPosition.y += cameraOffsetY + stepOffset;
 
         if(wakeTime>0)
         {
@@ -529,7 +584,7 @@ public class Movement : MonoBehaviour
     public void ResetMotion()
     {
         currentVelocity = Vector3.zero;
-        jumpPressed = isOnLadder = false;
+        footContact = falling = jumpPressed = isOnLadder = false;
         jumps = 0;
         rb.useGravity = true;
         if (ladderGravity) ladderGravity.enabled = false;
@@ -605,15 +660,15 @@ public class Movement : MonoBehaviour
 
         bool walking = !isOnLadder && horizontalVelocity.sqrMagnitude > .2f && IsGrounded();
         float amplitude = CampaignPause.Sway ? Mathf.Min(.028f, bobAmount * .5f) : 0f;
-        float target = Mathf.Sin(Time.time * 1.65f) * .0028f;
+        float target = CampaignPause.Sway ? Mathf.Sin(Time.time * 1.65f) * (.0028f + Fatigue*.002f) : 0;
         if (walking)
         {
-            bobTimer += Time.deltaTime * bobSpeed * (isCrouching ? .66f : isRunning ? 1.28f : 1);
-            target += Mathf.Sin(bobTimer) * amplitude * (isCrouching ? .32f : isRunning ? 1 : .58f);
+            float pace=Mathf.Clamp01(horizontalVelocity.magnitude/2f);
+            target -= Mathf.Cos(2*StridePhase) * amplitude * pace * (isCrouching ? .32f : isRunning ? 1 : .58f);
         }
         float slope=onSteps ? Mathf.Clamp(rb.linearVelocity.y*.4f,-1,1) : 0;
         stairLean=Mathf.Lerp(stairLean,slope,1-Mathf.Exp(-7*Time.deltaTime));
-        target+=stairLean*.023f;
+        if(CampaignPause.Sway)target+=stairLean*.023f;
         stepOffset = Mathf.Lerp(stepOffset, target, 1 - Mathf.Exp(-14 * Time.deltaTime));
     }
 
@@ -714,15 +769,14 @@ public class Movement : MonoBehaviour
 
     private void HandleStamina()
     {
-        bool runningNow =
-            isRunning &&
-            input.sqrMagnitude >
-            0.01f;
+        bool runningNow = isRunning && !isOnLadder && !Airborne &&
+            input.sqrMagnitude > .01f && rb.linearVelocity.x*rb.linearVelocity.x+
+            rb.linearVelocity.z*rb.linearVelocity.z>.25f;
 
         if (runningNow)
         {
             stamina -=
-                staminaDrain *
+                staminaDrain * Mathf.Clamp01(input.magnitude) *
                 Time.deltaTime;
 
             if (staminaSlider != null)
@@ -738,13 +792,7 @@ public class Movement : MonoBehaviour
                 exhaustedTimer =
                     tiredTime;
 
-                if (tiredSound != null &&
-                    audioSource != null)
-                {
-                    audioSource.PlayOneShot(
-                        tiredSound
-                    );
-                }
+
 
                 if (staminaSlider != null)
                 {
@@ -759,7 +807,7 @@ public class Movement : MonoBehaviour
         }
         else
         {
-            if (!exhausted)
+            if (!exhausted && !Airborne)
             {
                 stamina +=
                     staminaRecover *
@@ -865,57 +913,94 @@ public class Movement : MonoBehaviour
             0.5f &&
             IsGrounded();
 
-        if (!moving)
-            return;
-
-        stepTimer -= Time.deltaTime;
-
-        if (stepTimer > 0) return;
+        stepTimer = Mathf.Max(0,stepTimer-Time.deltaTime);
+        if(!footContact)return;
+        footContact=false;
+        if (!moving || isOnLadder || Airborne || stepTimer>0)return;
         PlayStepSound();
-        float cadence = isCrouching ? .61f : isRunning ? Mathf.Clamp(runStepDelay,.25f,.31f) : Mathf.Clamp(walkStepDelay,.36f,.47f);
-        if(onSteps && !isCrouching)cadence=isRunning?.265f:.345f;
-        stepTimer = cadence + Random.Range(-.025f,.025f);
+        stepTimer=.14f;
     }
 
-    private void PlayStepSound()
+    public AudioClip LastContact {get;private set;}
+    public float ContactGain {get;private set;}
+    public event System.Action<Vector3,float> Footfall;
+    enum Ground { Stone, Wood, Steel, Fabric }
+    readonly AudioClip[] contactSounds = new AudioClip[4];
+
+    Ground Surface()
     {
-        if (audioSource == null)
-            return;
+        if (onSteps) return Ground.Steel;
+        if (Physics.Raycast(rb.position+Vector3.up*.29f,Vector3.down,out var hit,1.8f,
+            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+        {
+            var renderer=hit.collider.GetComponent<Renderer>();
+            var mat=renderer ? renderer.sharedMaterial : null;
+            string name=(hit.collider.name+" "+(mat?mat.name:"")).ToLowerInvariant();
+            if(name.Contains("carpet") || name.Contains("rug") || name.Contains("grass")) return Ground.Fabric;
+            if(name.Contains("steel") || name.Contains("metal") || name.Contains("grate")) return Ground.Steel;
+            if(name.Contains("wood") || name.Contains("parquet") || name.Contains("plank")) return Ground.Wood;
+            if(name.Contains("concrete") || name.Contains("asphalt")) return Ground.Stone;
+        }
+        return gameObject.scene.name switch {
+            "SpaceShipHorrorStart_Scene" or "UnderWaterBase_Scene" or "RocketLaunching_Scene"=>Ground.Steel,
+            "TheLand_Scene" or "Office_Scene"=>Ground.Wood,
+            _=>Ground.Stone
+        };
+    }
 
-        AudioClip[] clips =
-            isRunning
-                ? runSounds
-                : walkSounds;
+    // Add a short surface response beneath the original shoe recording.
+    AudioClip Contact(Ground ground)
+    {
+        int index=(int)ground;
+        if(contactSounds[index])return contactSounds[index];
+        const int rate=24000;
+        float[] data=new float[6000];
+        var random=new System.Random(170+index);
+        float low=0;
+        for(int i=0;i<data.Length;i++){
+            float t=i/(float)rate, phase=2*Mathf.PI*t;
+            float n=(float)random.NextDouble()*2-1;
+            low+=.17f*(n-low);
+            float tone=ground switch {
+                Ground.Steel=>(.19f*Mathf.Sin(phase*307)+.084f*Mathf.Sin(phase*723)+.046f*Mathf.Sin(phase*1513))*Mathf.Exp(-23*t),
+                Ground.Wood=>(.32f*Mathf.Sin(phase*134)+.16f*Mathf.Sin(phase*241))*Mathf.Exp(-36*t),
+                Ground.Fabric=>low*.22f*Mathf.Exp(-19*t),
+                _=>(low+.13f*n)*Mathf.Exp(-47*t)
+            };
+            data[i]=(tone+low*.37f*Mathf.Exp(-60*t))*Mathf.Min(1,t*800)*Mathf.Clamp01((.25f-t)*80);
+        }
+        var clip=AudioClip.Create("Sole / "+ground,data.Length,1,rate,false);
+        clip.SetData(data,0);
+        return contactSounds[index]=clip;
+    }
 
-        if (clips == null ||
-            clips.Length == 0)
-            return;
+    void OnDestroy(){
+        foreach(var clip in contactSounds)if(clip)Destroy(clip);
+    }
 
-        int random =
-            Random.Range(
-                0,
-                clips.Length
-            );
+    private void PlayStepSound(float landing=0)
+    {
+        Ground ground=Surface();
+        float resonance=ground switch { Ground.Steel=>1.15f, Ground.Fabric=>.53f, Ground.Wood=>.9f, _=>1 };
+        float radius=landing>0 ? Mathf.Lerp(9,22,landing) : isCrouching ? 2 : isRunning ? 16 : 7;
 
-        if (!clips[random]) return;
         if (!foot)
         {
             foot = gameObject.AddComponent<AudioSource>();
-            foot.outputAudioMixerGroup = audioSource.outputAudioMixerGroup;
+            if(audioSource)foot.outputAudioMixerGroup = audioSource.outputAudioMixerGroup;
             foot.playOnAwake = false;
         }
-        bool metal = onSteps || gameObject.scene.name == "UnderWaterBase_Scene" || gameObject.scene.name == "SpaceShipHorrorStart_Scene";
-        bool soft = false;
-        if (Physics.Raycast(transform.position+Vector3.up*.3f,Vector3.down,out var hit,1.8f,
-            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-        {
-            var surface = hit.collider.name.ToLowerInvariant();
-            soft = surface.Contains("rug") || surface.Contains("carpet") || surface.Contains("grass");
-            metal |= surface.Contains("steel") || surface.Contains("metal");
+        foot.pitch = (1-.17f*landing)*Random.Range(.96f,1.04f);
+        foot.volume = (audioSource?audioSource.volume:.52f)*Mathf.Max(landing,isCrouching?.24f:isRunning?.9f:.6f);
+        var clips=isRunning && runSounds!=null && runSounds.Length>0 ? runSounds : walkSounds;
+        if(clips!=null && clips.Length>0){
+            var clip=clips[Random.Range(0,clips.Length)];
+            if(clip)foot.PlayOneShot(clip,ground==Ground.Fabric?.55f:.86f);
         }
-        foot.pitch = (soft ? .86f : metal ? 1.07f : .98f) * Random.Range(.96f,1.04f);
-        foot.volume = audioSource.volume * (isCrouching ? .24f : isRunning ? .9f : .6f) * (soft ? .65f : 1);
-        foot.PlayOneShot(clips[random]);
+        LastContact=Contact(ground);
+        ContactGain=foot.volume*(.33f+.28f*landing);
+        foot.PlayOneShot(LastContact,.33f+.28f*landing);
+        Footfall?.Invoke(rb.position,radius*resonance);
     }
 
     // ==============================
@@ -934,6 +1019,12 @@ public class Movement : MonoBehaviour
     {
         if (rb.linearVelocity.y <= .1f && SupportingContact(collision))
         {
+            if(jumps>0 || Mathf.Abs(collision.relativeVelocity.y)>4){
+                landedAt=Time.time;
+                impact=Mathf.Clamp(Mathf.Abs(collision.relativeVelocity.y)/7,.35f,1);
+                PlayStepSound(impact);
+                stepTimer=.23f;
+            }
             jumps = 0;
 
             cameraOffsetY =

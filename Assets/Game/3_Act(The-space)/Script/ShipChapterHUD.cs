@@ -37,6 +37,7 @@ public sealed partial class ShipChapter
             caption = new GUIStyle(GUI.skin.label){fontSize=19,wordWrap=true,alignment=TextAnchor.MiddleCenter};
         value=CampaignText.T(value);
         caption.fontSize=CampaignPause.CaptionSize;
+        caption.fontStyle=CampaignPause.Bold?FontStyle.Bold:FontStyle.Normal;
         float height = caption.CalcHeight(new GUIContent(value),width-28)+18;
         var rect = new Rect((screenWidth-width)*.5f,bottom-height,width,height);
         var original = GUI.color;

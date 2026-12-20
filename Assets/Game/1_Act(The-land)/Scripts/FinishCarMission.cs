@@ -40,7 +40,7 @@ public class FinishCarMission : MonoBehaviour
     private string offence = "Red light violation";
     private int corner;
     private readonly Vector3[] turns = {
-        new(52,5,0), new(52,5,64), new(261,5,64), new(261,5,0)
+        new(52,5,2), new(52,5,64), new(261,5,64), new(261,5,2)
     };
     private readonly string[] actions = {"Turn left", "Turn right", "Turn right", "Turn left"};
 
@@ -144,12 +144,12 @@ public class FinishCarMission : MonoBehaviour
         bool parking = nextSignal == signals.Length;
         Vector3 target = parking ? transform.position : signals[nextSignal].StopLine;
         string direction="Continue straight";
-        if(corner<4 && nextSignal>0 && (corner!=2 || nextSignal>=2))
+        if(corner<4)
         {
             target=turns[corner];
             direction=actions[corner];
         }
-        int meters = Mathf.RoundToInt(Vector3.Distance(bumper, target) / 5f) * 5;
+        int meters = Mathf.RoundToInt(Vector3.ProjectOnPlane(target-position,Vector3.up).magnitude);
         if (meters == shownDistance) return;
         shownDistance = meters;
         objective.text = parking

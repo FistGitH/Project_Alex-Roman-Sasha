@@ -14,6 +14,25 @@ public sealed class FieldStation : MonoBehaviour
     VolumeProfile localGrade;
     enum Prop { Desk, Mug, Glass, Journal, Tray, Keyboard, Folder, Panel, Locker, Switchboard, Riser, Crate }
 
+    static FieldStation current;
+    readonly System.Collections.Generic.List<HandlingProp> loose=new();
+    bool placed;
+
+    internal static void Capture(CampaignSave.Slot slot)
+    {
+        if(!current || !current.placed || current.gameObject.scene.name!=slot.scene)return;
+        var states=new System.Collections.Generic.List<CampaignSave.Dressing>();
+        foreach(var item in current.loose){
+            if(item && !item.Broken){
+                states.Add(item.Snapshot());
+            }
+        }
+        states.AddRange(current.shattered);
+        slot.dressing=states.ToArray();
+    }
+    readonly System.Collections.Generic.List<CampaignSave.Dressing> shattered=new();
+    public void Broken(CampaignSave.Dressing item){shattered.Add(item);}
+
     IEnumerator Start()
     {
         yield return null;
@@ -84,6 +103,8 @@ public sealed class FieldStation : MonoBehaviour
                 }
                 break;
         }
+        current=this;
+        placed=true;
     }
 
     void Grade(Vector3 point,float temperature)
@@ -206,11 +227,17 @@ public sealed class FieldStation : MonoBehaviour
         var prop=root.AddComponent<HandlingProp>();
         prop.Setup(kind.ToString(),kind==Prop.Keyboard?.78f:kind==Prop.Glass?.15f:.34f,
             bounds.size,kind==Prop.Folder || kind==Prop.Journal ? art.clothSound : art.relaySound,stalker);
+        // Cafe orders are fresh servings, even at the same counter position.
+        if(!placed){
+            loose.Add(prop);
+            prop.Register(this,CampaignSave.Continuing?CampaignSave.Data.dressing:null);
+        }
         return bounds.size;
     }
 
     void OnDestroy()
     {
+        if(current==this)current=null;
         if(palette)Destroy(palette);
         if(glaze)Destroy(glaze);
         if(stripe)Destroy(stripe);

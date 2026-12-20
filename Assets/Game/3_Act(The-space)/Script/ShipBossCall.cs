@@ -12,6 +12,12 @@ public sealed class ShipBossCall : MonoBehaviour
     public bool Completed => phase == Phase.Finished;
     private AudioSource phone;
     private float elapsed;
+    private AudioClip[] phrases;
+    private int line;
+    static readonly string[] captions={
+        "What the hell are you doing in SPACE?!","All right. Forget it.",
+        "We got you a line to the people at NASA.","Relax. They will tell you what to do.","Uh... probably."
+    };
     private GUIStyle heading;
     private GUIStyle body;
 
@@ -42,11 +48,18 @@ public sealed class ShipBossCall : MonoBehaviour
                 phase = Phase.Talking;
                 phone.Stop();
                 phone.loop = false;
-                phone.clip = transmission;
+                phrases=CampaignVoice.Sequence("boss",captions.Length);
+                if(phrases!=null)phone.outputAudioMixerGroup=Resources.Load<CampaignArt>("CampaignArt").phoneBus;
+                phone.clip = phrases==null?transmission:phrases[0];
                 phone.volume = 0.92f;
                 phone.Play();
                 break;
             case Phase.Talking when !phone.isPlaying:
+                if(phrases!=null && line+1<phrases.Length){
+                    phone.clip=phrases[++line];
+                    phone.Play();
+                    break;
+                }
                 phase = Phase.Disconnected;
                 elapsed = 0f;
                 break;
@@ -94,7 +107,8 @@ public sealed class ShipBossCall : MonoBehaviour
         CampaignText.Label(new Rect(panel.x + 76, panel.y + 8, panel.width - 84, 25),
             incoming ? "INCOMING CALL  /  BOSS" : "BOSS  /  COMMS", heading);
         string message = incoming ? "[E]  Answer" :
-            phase == Phase.Disconnected ? "Connection lost." : Subtitle(phone.time);
+            phase == Phase.Disconnected ? "Connection lost." : phrases!=null?captions[line]:Subtitle(phone.time);
+        body.fontStyle=CampaignPause.Bold?FontStyle.Bold:FontStyle.Normal;
         body.fontSize=Mathf.Min(25,CampaignPause.CaptionSize+2);
         CampaignText.Label(new Rect(panel.x + 76, panel.y + 34, panel.width - 90, 56), message, body);
         GUI.matrix = matrix;

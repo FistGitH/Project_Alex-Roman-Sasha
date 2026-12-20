@@ -1,0 +1,70 @@
+using UnityEngine;
+using UnityEditor;
+using System.IO;
+using System.Linq;
+public static class FaceScan{
+ public static void Run(){
+ var a=Resources.Load<MorningArt>("MorningArt");
+ var path=AssetDatabase.GetAssetPath(a.pedestrian);
+ var importer=(ModelImporter)AssetImporter.GetAtPath(path);
+ if(!importer.isReadable){importer.isReadable=true;importer.SaveAndReimport();}
+ var g=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+ var rig=g.GetComponent<Animator>();rig.Rebind();
+ var r=g.GetComponentInChildren<SkinnedMeshRenderer>();
+ var mesh=new Mesh();r.BakeMesh(mesh,false);
+ var head=rig.GetBoneTransform(HumanBodyBones.Head);
+ var f=1.74f/head.position.y;
+ var tr=Matrix4x4.Scale(Vector3.one*f)*Matrix4x4.Translate(-head.position)*r.localToWorldMatrix;
+ var vs=mesh.vertices.Select(v=>tr.MultiplyPoint3x4(v)).ToArray();
+ File.WriteAllLines("Library/head.csv",vs.Select((v,i)=>System.FormattableString.Invariant($"{i} {v.x:F5} {v.y:F5} {v.z:F5}")));
+ Debug.Log("SCAN "+vs.Length+" "+head.position+" "+r.sharedMesh.name+" "+r.sharedMesh.bounds);
+ var output=Object.Instantiate(r.sharedMesh);
+ var weights=output.boneWeights;var poses=output.bindposes;var bones=r.bones;
+ var deltas=new Vector3[6][];
+ for(int j=0;j<6;j++)deltas[j]=new Vector3[vs.Length];
+ for(int i=0;i<vs.Length;i++){
+    var v=vs[i];float x=Mathf.Abs(v.x), y=v.y,z=v.z;
+    if(x>.19f||y<2.08f||y>2.58f||z<.1f)continue;
+    if(i>=6877)continue;
+    var bw=weights[i];
+    var inverse=(bones[bw.boneIndex0].localToWorldMatrix*poses[bw.boneIndex0]).inverse;
+    float Bell(float t)=>Mathf.Exp(-t*t);
+    float face=Mathf.InverseLerp(.105f,.255f,z);
+    float mouth=face*Bell((y-2.25f)/.041f)*Bell(x/.074f);
+    float jaw=face*Mathf.InverseLerp(2.256f,2.246f,y)*Mathf.InverseLerp(2.08f,2.14f,y)*Bell(x/.117f);
+    if(i<2363 && x<.066f && z>.235f && y>2.219f && y<2.285f){
+      float split=(i<980 && y<2.264f)?1:0;
+      float area=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.027f,.065f,x));
+      jaw=Mathf.Lerp(jaw,split,area);
+    }
+    if(i>=2363 && i<6553 && x<.09f && y>2.15f && y<2.34f)
+        jaw=i<2588 || (i>=3058 && i<3177) || (i>=3806 && i<4486) || (i>=6247 && i<6377)?1:0;
+    float corner=face*Bell((x-.058f)/.037f)*Bell((y-2.254f)/.048f);
+    float brow=face*Bell((x-.069f)/.059f)*Bell((y-2.516f)/.032f);
+    void Set(int k,float dx,float dy,float dz)=>deltas[k][i]=inverse.MultiplyVector(new Vector3(dx*Mathf.Sign(v.x),dy,dz)/f);
+    Set(0,0,-.023f*jaw+.0025f*mouth*Mathf.InverseLerp(2.251f,2.26f,y),-.002f*jaw);
+    Set(1,-.013f*corner,0,.013f*mouth);
+    Set(2,.012f*corner,.015f*corner,.003f*corner);
+    float lid=face*Bell((x-.072f)/.042f);
+    if(y>2.45f)Set(5,0,-.021f*lid*Bell((y-2.464f)/.013f),.004f*lid*Bell((y-2.464f)/.013f));
+    else Set(5,0,.005f*lid*Bell((y-2.44f)/.01f),0);
+    Set(3,0,.014f*brow,0);
+    Set(4,-.007f*brow,-.012f*brow*Mathf.InverseLerp(.12f,.023f,x),0);
+ }
+ var names=new[]{"JawOpen","Round","Smile","Alert","Concern","Blink"};
+ for(int j=0;j<6;j++)output.AddBlendShapeFrame(names[j],100,deltas[j],null,null);
+ var ids=output.GetTriangles(0);
+ var other=ids.Where(k=>k<6877).ToArray();
+ var iris=ids.Where(k=>k>=6877).ToArray();
+ var uv=output.uv;
+ foreach(int k in iris){
+    var v=vs[k];uv[k]=new Vector2((v.x-(v.x>0?.072f:-.073f))/.015f,(v.y-2.453f)/.015f);
+ }
+ output.uv=uv;output.subMeshCount+=1;
+ output.SetTriangles(other,0);output.SetTriangles(iris,output.subMeshCount-1);
+ output.name="CrewFace";
+ AssetDatabase.CreateAsset(output,"Assets/Everywhere/Resources/CrewFace.asset");
+ AssetDatabase.SaveAssets();
+ EditorApplication.Exit(0);
+ }
+}

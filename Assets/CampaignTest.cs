@@ -28,6 +28,15 @@ public class CampaignTest : MonoBehaviour
   RenderTexture.active=rt;
   var tex=new Texture2D(1280,720,TextureFormat.RGB24,false);
   tex.ReadPixels(new Rect(0,0,1280,720),0,0);tex.Apply();
+  if(CampaignScene.Playable(filename) || filename=="Bedside" || filename=="Inspect" || filename=="Rain2"){
+   int white=0;
+   for(int x=8;x<1280;x+=16)for(int y=8;y<720;y+=16){
+    var pixel=tex.GetPixel(x,y);
+    if(Mathf.Min(pixel.r,Mathf.Min(pixel.g,pixel.b))>.975f)white++;
+   }
+   Check(white<2880,"white frame "+filename);
+   Debug.Log("PROBE FRAME "+filename+" white "+white+" / 3600");
+  }
   File.WriteAllBytes("Library/"+filename+".png",tex.EncodeToPNG());
   foreach(var c in canvases){c.renderMode=RenderMode.ScreenSpaceOverlay;c.worldCamera=null;}
   cam.targetTexture=null;RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);Destroy(tex);
@@ -53,6 +62,15 @@ public class CampaignTest : MonoBehaviour
    InputSystem.QueueStateEvent(simulated,new KeyboardState());yield return null;
   }
   Debug.Log("PROBE BEGIN");
+  string copy=Path.Combine("Library","CheckpointQA.json");
+  var sample=new CampaignSave.Slot{scene="Office_Scene",office=2};
+  Check(CampaignSave.Commit(sample,copy,false),"legacy slot");
+  sample.office=3;
+  Check(CampaignSave.Commit(sample,copy,true),"rotate slot");
+  File.WriteAllText(copy,"{}");
+  var recovered=CampaignSave.LoadBest(copy,out bool restored);
+  Check(restored && recovered.office==2,"read backup");
+  Check(CampaignSave.Commit(recovered,copy,false) && CampaignSave.ReadFile(copy+".bak")?.office==2,"preserve backup");
   bool revisiting=false;
   foreach(int i in new[]{0,2,3,11,4,5,6,8,7,9,10,0,1}){
    if(SceneManager.GetActiveScene().buildIndex!=i)yield return SceneManager.LoadSceneAsync(i);
@@ -64,16 +82,116 @@ public class CampaignTest : MonoBehaviour
    Debug.Log("PROBE "+i+" "+scene+" camera "+cam+" player "+(player?player.transform.position.ToString():"none")+" HUD "+string.Join(" | ",FindObjectsByType<TMP_Text>(FindObjectsSortMode.None).Where(l=>l.name=="Readout").Select(l=>l.text)));
    Check(FindFirstObjectByType<CampaignScene>(),"bootstrap "+scene);
    Check(cam && cam.isActiveAndEnabled,"camera "+scene);
+   if(i==2){
+    var kit=Resources.Load<CampaignArt>("CampaignArt");
+    Check(kit && kit.roomTone && kit.submerged,"environment clips");
+    Check(kit.latch && kit.pneumatic && kit.splash,"mechanism recordings");
+    var wall=new GameObject("Acoustic test wall").AddComponent<BoxCollider>();
+    var ear=new Vector3(700,300,700);
+    wall.transform.position=ear+Vector3.forward*3;
+    wall.size=new Vector3(2,2,.15f);
+    Physics.SyncTransforms();
+    Check(AcousticPath.Cutoff(ear,ear+Vector3.forward*6,Vector3.right)<1000,"closed partition");
+    wall.enabled=false;
+    Check(AcousticPath.Cutoff(ear,ear+Vector3.forward*6,Vector3.right)>19000,"open partition");
+    Destroy(wall.gameObject);
+    var shader=Resources.Load<Shader>("SolePrint");
+    Check(shader && shader.isSupported && !ShaderUtil.ShaderHasError(shader),"wet print shader");
+   }
+   if(i==11 || i==6 || i==8){
+    var relay=FindFirstObjectByType<SignalRelay>();
+    Check(relay && relay.SiteCount>0,"signal terminals "+scene);
+    if(i==6)Check(GameObject.Find("Damaged relay")?.GetComponent<AudioSource>().clip,"breaker audio");
+    if(relay && relay.SiteCount>0){
+     const System.Reflection.BindingFlags lookupRelay=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+     var sites=(System.Collections.Generic.List<Renderer>)typeof(SignalRelay).GetField("sites",lookupRelay).GetValue(relay);
+     var aim=typeof(SignalRelay).GetMethod("Target",lookupRelay);
+     var here=cam.transform.position;
+     var facing=cam.transform.rotation;
+     int matches=0;
+     foreach(var site in sites){
+      for(int yaw=0;yaw<360;yaw+=45){
+       cam.transform.position=site.bounds.center+Quaternion.Euler(0,yaw,0)*new Vector3(0,.39f,-1.25f);
+       cam.transform.LookAt(site.bounds.center);
+       if(aim.Invoke(relay,null)!=null){matches++;break;}
+      }
+     }
+     cam.transform.SetPositionAndRotation(here,facing);
+     Check(matches>0,"signal aim "+scene);
+    }
+    Debug.Log("PROBE RELAY "+scene+" "+relay?.SiteCount);
+   }
+   if(i==5)Check(GameObject.Find("Disturbed plankton")?.GetComponent<ParticleSystem>(),"plankton trail");
    if(i!=0 && i!=9 && i!=10)
    {
     yield return Tap(Key.Escape);
     Check(CampaignPause.Open && Time.timeScale==0 && AudioListener.pause,"pause "+scene);
     if(i==3){
      yield return Tap(Key.DownArrow);yield return Tap(Key.Enter);
-     Shot("Mix",cam);
+     Shot("Categories",cam);
+     yield return Tap(Key.Enter); Shot("Mix",cam);yield return Tap(Key.Escape);
+     yield return Tap(Key.DownArrow);yield return Tap(Key.Enter);Shot("CameraOptions",cam);yield return Tap(Key.Escape);
+     yield return Tap(Key.DownArrow);yield return Tap(Key.Enter);
+     int oldLanguage=CampaignText.Language;
+     yield return Tap(Key.DownArrow);yield return Tap(Key.Enter);
+     Check(CampaignText.Language==(oldLanguage+1)%3,"language change");
+     yield return Tap(Key.Escape);
+     yield return Tap(Key.DownArrow);yield return Tap(Key.Enter);
+     bool bold=CampaignPause.Bold;
+     yield return Tap(Key.DownArrow);yield return Tap(Key.Enter);
+     Check(CampaignPause.Bold!=bold,"subtitle weight");
+     Shot("CaptionOptions",cam);
+     bool wasOn=PlayerPrefs.GetInt("Abyss.SoundCues")==1;yield return Tap(Key.DownArrow);yield return Tap(Key.Enter);
+     Check(PlayerPrefs.GetInt("Abyss.SoundCues")!= (wasOn?1:0),"sound cue toggle");
+     yield return Tap(Key.Enter);yield return Tap(Key.UpArrow);
+     yield return Tap(Key.Enter);yield return Tap(Key.Escape);
+     CampaignText.Choose(oldLanguage);
+     yield return Tap(Key.DownArrow);
+     yield return Tap(Key.Enter);
+     float old=CampaignPause.Challenge;
+     yield return Tap(Key.RightArrow);
+     Check(old!=CampaignPause.Challenge,"difficulty change");
+     Shot("Challenge",cam);
+     yield return Tap(Key.LeftArrow);
+     Check(old==CampaignPause.Challenge,"difficulty restored");
+     yield return Tap(Key.Escape);
+     yield return Tap(Key.DownArrow);yield return Tap(Key.Enter);
+     int preset=CampaignPause.PictureQuality;
+     yield return Tap(Key.RightArrow);
+     Check(preset!=CampaignPause.PictureQuality,"pause graphics preset");
+     yield return Tap(Key.LeftArrow);
+     Check(preset==CampaignPause.PictureQuality,"restore graphics preset");
+     yield return Tap(Key.DownArrow);
+     float ev=CampaignPause.Exposure;
+     yield return Tap(ev>=1.9f?Key.LeftArrow:Key.RightArrow);
+     Check(Mathf.Abs(ev-CampaignPause.Exposure)>.045f,"pause brightness");
+     yield return Tap(ev>=1.9f?Key.RightArrow:Key.LeftArrow);
+     foreach(string setting in new[]{"Abyss.Bloom","Abyss.Grain"}){
+         yield return Tap(Key.DownArrow);
+         int original=PlayerPrefs.GetInt(setting,1);
+         yield return Tap(Key.Enter);
+         Check(PlayerPrefs.GetInt(setting,1)!=original,"toggle "+setting);
+         yield return Tap(Key.Enter);
+         Check(PlayerPrefs.GetInt(setting,1)==original,"restore "+setting);
+     }
+     Shot("PictureOptions",cam);
+     yield return Tap(Key.Escape);
      yield return Tap(Key.Escape);
      yield return Tap(Key.DownArrow);yield return Tap(Key.DownArrow);yield return Tap(Key.Enter);
-     Shot("Records",cam);yield return Tap(Key.Escape);
+     Shot("Records",cam);
+     bool hadPage=StationRecord.Collected(1);
+     PlayerPrefs.SetInt(CampaignSave.Key("Abyss.Note.1"),1);
+     yield return null;
+     yield return Tap(Key.Enter);
+     var recorder=GameObject.Find("Journal audio")?.GetComponent<AudioSource>();
+     Check(recorder && recorder.clip && recorder.clip.name=="log0" && recorder.ignoreListenerPause,"journal playback");
+     for(int page=0;page<5;page++)Check(CampaignVoice.Clip("log"+page)?.length>1,"voice log "+page);
+     yield return new WaitForSecondsRealtime(.42f);
+     Shot("RecordedPage",cam);
+     yield return Tap(Key.DownArrow);
+     Check(recorder && !recorder.isPlaying,"stop on page change");
+     if(!hadPage)PlayerPrefs.DeleteKey(CampaignSave.Key("Abyss.Note.1"));
+     yield return Tap(Key.Escape);
     }
     yield return Tap(Key.Escape);
     Check(!CampaignPause.Open && Time.timeScale>0 && !AudioListener.pause,"resume "+scene);
@@ -82,6 +200,38 @@ public class CampaignTest : MonoBehaviour
    var hand=FindFirstObjectByType<FieldHands>();
    if(cam)Debug.Log("DIAG "+scene+" camera "+cam.transform.lossyScale+" pov "+cam.transform.position+" parent "+cam.transform.parent+" dir "+cam.transform.forward);
    if(player)Debug.Log("DIAG feet "+player.GetComponent<CapsuleCollider>().bounds+" scale "+player.transform.lossyScale);
+   if(player && (i==2 || i==4 || i==6 || i==8 || i==11)){
+    const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+    var step=typeof(Movement).GetMethod("PlayStepSound",flags);
+    if(i==4){
+     var environment=FindFirstObjectByType<CampaignScene>();
+     typeof(CampaignScene).GetField("soaked",flags).SetValue(environment,1f);
+     typeof(CampaignScene).GetField("lastContact",flags).SetValue(environment,-1f);
+    }
+    float radius=0;
+    void Heard(Vector3 pos,float range){radius=range;}
+    player.Footfall+=Heard;
+    step.Invoke(player,new object[]{0f});
+    float walking=radius;
+    Check(player.LastContact && player.ContactGain>=0 && GameObject.Find("Early wall reflection"),"reflection source "+scene);
+    step.Invoke(player,new object[]{1f});
+    player.Footfall-=Heard;
+    if(i==4)Check(GameObject.Find("Damp tread")?.GetComponent<MeshRenderer>(),"pier wet footprint");
+    Check(walking>0 && radius>walking,"footfall strength "+scene);
+    var contacts=(AudioClip[])typeof(Movement).GetField("contactSounds",flags).GetValue(player);
+    Check(contacts.Any(clip=>clip && clip.samples==6000),"contact audio "+scene);
+    Debug.Log("PROBE CONTACT "+scene+" "+string.Join(",",contacts.Where(clip=>clip).Select(clip=>clip.name))+" "+walking+" / "+radius);
+   }
+   if(i==6){
+    var pools=FindObjectsByType<DrinkSpill>(FindObjectsSortMode.None).Where(s=>s.IsWater).ToArray();
+    var drips=FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Count(p=>p.name=="Seepage");
+    Debug.Log("PROBE WATER pools="+pools.Length+" drips="+drips);
+    Check(pools.Length>0 && pools.Length==drips,"floor contact below each leak");
+    foreach(var puddle in pools){
+        Check(puddle.Touches(puddle.transform.position) && !puddle.Touches(puddle.transform.position+Vector3.right*1.1f),"puddle rim");
+        Check(puddle.GetComponent<MeshRenderer>().sharedMaterial.shader.isSupported,"puddle shader");
+    }
+   }
    if(i==5){
     Check(GameObject.Find("Reef vegetation")?.GetComponent<MeshFilter>(),"reef fronds");
     var sub=FindFirstObjectByType<SubmarineController>();
@@ -89,6 +239,57 @@ public class CampaignTest : MonoBehaviour
    }
    if(i>=2 && i<=6)Check(hand && hand.GetComponentsInChildren<SkinnedMeshRenderer>().Length>0,"arms "+scene);
    Shot(scene,cam);
+   if(i==8 && player){
+    for(int f=0;f<80 && string.IsNullOrEmpty(CampaignSave.Data.photo);f++)yield return null;
+    Check(!CampaignSave.Failed && !string.IsNullOrEmpty(CampaignSave.Data.photo),"checkpoint JPEG");
+    Check(CampaignSave.Commit(CampaignSave.Data,copy,false),"copy current checkpoint");
+    var snapshot=CampaignSave.ReadFile(copy);
+    Check(snapshot!=null && snapshot.photo==CampaignSave.Data.photo,"preview roundtrip");
+    if(snapshot!=null){
+     snapshot.notes^=2;
+     File.WriteAllText(copy,JsonUtility.ToJson(snapshot));
+     Check(CampaignSave.ReadFile(copy)==null,"reject changed progress");
+    }
+    var hunter=FindFirstObjectByType<ShipStalker>();
+    for(int f=0;f<150 && hunter && !hunter.GridReady;f++)yield return null;
+    Check(hunter && hunter.GridReady,"hunt navigation ready");
+    if(hunter && hunter.GridReady){
+     var start=player.transform.position;
+     hunter.Hunt(start+Vector3.forward*3);
+     Check(hunter.Hunting,"start acoustics test");
+     const System.Reflection.BindingFlags lookup=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+     var alert=typeof(ShipStalker).GetField("attraction",lookup);
+     var footstep=typeof(Movement).GetMethod("PlayStepSound",lookup);
+     Check(!hunter.InvestigatePlayback(start+Vector3.right*80,4),"decoy range");
+     Check(hunter.InvestigatePlayback(start,4),"decoy accepted");
+     hunter.Hunt(start+Vector3.forward*3);
+     hunter.Hidden=true;
+     footstep.Invoke(player,new object[]{1f});
+     Check(!(bool)alert.GetValue(hunter),"ignore hidden actor");
+     hunter.Hidden=false;
+     footstep.Invoke(player,new object[]{1f});
+     Check((bool)alert.GetValue(hunter),"hunter heard landing");
+     hunter.Vanish();
+     var episode=FindFirstObjectByType<ShipChapter>();
+     var sceneArt=FindFirstObjectByType<CampaignScene>();
+     typeof(ShipChapter).GetField("wounds",lookup).SetValue(episode,1);
+     typeof(ShipChapter).GetField("bleedingUntil",lookup).SetValue(episode,Time.time+5);
+     typeof(CampaignScene).GetField("lastContact",lookup).SetValue(sceneArt,0f);
+     bool busy=(bool)typeof(ShipChapter).GetField("busy",lookup).GetValue(episode);
+     typeof(ShipChapter).GetField("busy",lookup).SetValue(episode,false);
+     typeof(CampaignScene).GetMethod("ContactAt",lookup).Invoke(sceneArt,new object[]{start,2f});
+     bool marked=sceneArt.VisibleTrail(start+Vector3.up*.42f,Vector3.forward,0,out var spot,out float printedAt);
+     Check(marked && !sceneArt.VisibleTrail(start+Vector3.right*12,Vector3.left,0,out _,out _),"visible fresh trail only");
+     Debug.Log("PROBE TRAIL "+marked+" "+spot);
+     typeof(ShipChapter).GetField("busy",lookup).SetValue(episode,busy);
+     typeof(ShipChapter).GetField("wounds",lookup).SetValue(episode,0);
+     typeof(ShipChapter).GetMethod("ArcAt",lookup).Invoke(episode,new object[]{start+Vector3.up+cam.transform.forward*2});
+     Check(GameObject.Find("Generator cable rupture")?.GetComponent<ParticleSystem>().particleCount>0,"generator spark burst");
+     Check(GameObject.Find("Insulation smoke")?.GetComponent<ParticleSystem>().particleCount>0,"generator smoke");
+     Check(!hunter.Hunting && hunter.Danger==0,"reset predator");
+     Debug.Log("PROBE HUNT hearing and concealment");
+    }
+   }
    if(i==6){
     int shadowCost=FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l=>l.shadows!=LightShadows.None && l.type!=LightType.Directional).Sum(l=>l.type==LightType.Point?6:1);
     Debug.Log("PROBE BASE SHADOW VIEWS "+shadowCost);
@@ -99,14 +300,56 @@ public class CampaignTest : MonoBehaviour
     cam.transform.rotation=q;
    }
    if(i==0){
+    if(revisiting){
+     var image=GameObject.Find("Camera frame");
+     Check(image && image.GetComponent<RawImage>().texture.width==448,"resume preview");
+     Shot("CheckpointLobby",cam);
+    }
     var menu=FindFirstObjectByType<CanvasManager>();
+#if !ABYSS_DEMO
+    if(revisiting){
+        var main=FindFirstObjectByType<MainMenu>();
+        var previousSlot=CampaignSave.Data;
+        main.LoadGame();
+        yield return null;
+        Check(ReferenceEquals(previousSlot,CampaignSave.Data),"overwrite confirmation preserves progress");
+        Shot("ConfirmProfile",cam);
+        yield return Tap(Key.Escape);
+    }
+    if(!revisiting){
+        int originalProfile=CampaignSave.Profile;
+        string originalKey=CampaignSave.Key("Abyss.Note.1");
+        var prior=CampaignSave.Data.scene;
+        foreach(int slot in new[]{2,3,1,originalProfile}){
+            var select=GameObject.Find("Profile "+slot);
+            Check(select,"save selector "+slot);
+            if(select)select.GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            Check(CampaignSave.Profile==slot,"switch save slot "+slot);
+            Check((originalKey==CampaignSave.Key("Abyss.Note.1"))==(slot==originalProfile),"journal isolation");
+        }
+        Check(CampaignSave.Data.scene==prior,"restore prior checkpoint");
+    }
+#endif
     menu.OpenSettings();yield return null;Shot("Settings",cam);var quality = FindFirstObjectByType<SettingsUI>(FindObjectsInactive.Include).qualityDropdown;
     Check(quality && SettingsManager.Instance,"settings bindings");
-    if(quality && SettingsManager.Instance)foreach(int q in new[]{3,0,1,2}){quality.value=q;yield return null; Check(SettingsManager.Instance.Preset==q,"quality "+q);}
+    if(quality && SettingsManager.Instance)foreach(int q in new[]{3,0,1,2}){
+     quality.value=q;yield return null;
+     Check(SettingsManager.Instance.Preset==q,"quality "+q);
+     var pipe=QualitySettings.renderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+     Check(pipe && pipe.name=="Campaign rendering","runtime asset");
+     if(pipe){
+      bool fsr=q<2 && UnityEngine.Rendering.FSRUtils.IsSupported();
+      Check(Mathf.Abs(pipe.renderScale-(fsr?(q==0?.75f:.86f):1))<.001f,"render scale "+q);
+      var aa=cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+      Check(q!=3 || aa.antialiasing==UnityEngine.Rendering.Universal.AntialiasingMode.TemporalAntiAliasing,"cinematic smoothing");
+      Debug.Log("PROBE GRAPHICS "+q+" "+pipe.renderScale+" "+pipe.upscalingFilter+" "+aa.antialiasing);
+     }
+    }
     menu.CloseSettings();
     if(revisiting){
       var resume=menu.EveryButton.transform.Find("Continue_button").GetComponentInChildren<Button>(true);
-      Check(PlayerPrefs.GetString("CampaignScene")=="SpaceShipHorrorStart_Scene" && resume.interactable,"saved campaign");
+      Check(PlayerPrefs.GetString(CampaignSave.Key("CampaignScene"))=="SpaceShipHorrorStart_Scene" && resume.interactable,"saved campaign");
       resume.onClick.Invoke();
       float deadline=Time.realtimeSinceStartup+30;
       while(SceneManager.GetActiveScene().buildIndex==0 && Time.realtimeSinceStartup<deadline)yield return null;
@@ -115,6 +358,39 @@ public class CampaignTest : MonoBehaviour
       yield return null;
     }
     revisiting=true;
+   }
+   if(i==11){
+    var cast=FindObjectsByType<SpeakingFace>(FindObjectsSortMode.None);
+    Debug.Log("CAST "+cast.Length);
+    Check(cast.Length==9,"office crowd");
+    var kit=Resources.Load<CampaignArt>("CampaignArt");
+    Check(kit.phoneBus && kit.monsterBus,"voice routing");
+    Check(CampaignVoice.Sequence("boss",5)!=null && CampaignVoice.Sequence("flight",6)!=null,"calls");
+    var people=FindFirstObjectByType<StreetLife>();
+    people.Say("desk",OfficeVisit.Reception);
+    var face=GameObject.Find("Commuter 0")?.GetComponentInChildren<SkinnedMeshRenderer>();
+    float peak=0;
+    for(int k=0;k<25;k++){
+     yield return null;
+     if(face && face.sharedMesh.blendShapeCount>0)peak=Mathf.Max(peak,face.GetBlendShapeWeight(0));
+    }
+    Debug.Log("TALK "+peak+" "+people.Speaking);
+    Shot("LobbyStaff",cam);
+    var desks=FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r=>r.name.StartsWith("desk_") && r.name.EndsWith("(Clone)")).ToArray();
+    var covers=desks.Select(r=>{var mc=r.gameObject.AddComponent<MeshCollider>();mc.sharedMesh=r.GetComponent<MeshFilter>().sharedMesh;return mc;}).ToArray();
+    Physics.SyncTransforms();
+    foreach(var thing in FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(r=>r.name=="pile_of_books(Clone)" || r.name=="new_monitor(Clone)")){
+        var bounds=thing.GetComponentsInChildren<MeshRenderer>().First().bounds;
+        foreach(var r in thing.GetComponentsInChildren<MeshRenderer>())bounds.Encapsulate(r.bounds);
+        var ray=new Ray(bounds.center+Vector3.up,Vector3.down);
+        Check(covers.Any(mc=>mc.Raycast(ray,out var point,2.4f)&& Mathf.Abs(point.point.y-bounds.min.y)<.035f),"floating "+thing+" "+bounds);
+    }
+    Check(desks.Length==8,"office workstations");
+    var cornerDesk=desks.First(r=>r.name=="desk_3_modern(Clone)");
+    cam.transform.position=cornerDesk.bounds.center+new Vector3(0,1.42f,-2.1f);
+    cam.transform.LookAt(cornerDesk.bounds.center+new Vector3(0,.64f,1.13f));
+    Shot("CornerTable",cam);
+    foreach(var mc in covers)Destroy(mc);
    }
    if(player){
     var props=FindObjectsByType<HandlingProp>(FindObjectsSortMode.None);
@@ -127,6 +403,7 @@ public class CampaignTest : MonoBehaviour
     if(i==2 && props.Length>0){
      yield return new WaitForSeconds(2.8f);
      var mug=props.First(p=>p.name=="Mug");
+     Check(mug.GetComponentInChildren<ParticleSystem>(),"hot drink");
      var handling=cam.GetComponent<PropHandling>();
      var initial=cam.transform.rotation;
      cam.transform.LookAt(mug.GetComponent<Collider>().bounds.center);
@@ -135,6 +412,11 @@ public class CampaignTest : MonoBehaviour
      }
      Look(cam.transform.eulerAngles); yield return null;
      if(Physics.Raycast(cam.transform.position,cam.transform.forward,out var obstruction,2.4f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) Debug.Log("PROPS target "+obstruction.collider);
+     cam.transform.LookAt(mug.GetComponent<Collider>().bounds.center);
+     FocusLine.Offer(mug.transform,10);
+     cam.GetComponent<FocusLine>().SendMessage("LateUpdate");
+     Check(GameObject.Find("Gold edge")?.GetComponent<RawImage>()?.enabled==true,"cup outline");
+     Check(GameObject.Find("Gold edge").GetComponent<RawImage>().material.passCount==1,"outline contains no solid pass");
      Shot("Bedside",cam);
      simulated.MakeCurrent();
      yield return null;
@@ -149,6 +431,15 @@ public class CampaignTest : MonoBehaviour
      InputSystem.QueueStateEvent(simulated,new KeyboardState(Key.T));yield return null;
      Check(!handling.Held && mug.Body.useGravity,"throw");
      InputSystem.QueueStateEvent(simulated,new KeyboardState());yield return null;
+     yield return new WaitForSeconds(1.4f);
+     Check(GameObject.Find("Spilled drink") && GameObject.Find("Ceramic fragment"),"broken cup with spill");
+     CampaignSave.Write();
+     var state=CampaignSave.Data;
+     Check(state.dressing.Any(item=>item.id.StartsWith("Mug/") && item.broken),"remember shattered mug");
+     Check(CampaignSave.Commit(state,copy,false) && CampaignSave.ReadFile(copy).dressing.Any(item=>item.broken),"dressing roundtrip");
+     var spill=FindFirstObjectByType<DrinkSpill>();
+     Check(spill && spill.Touches(spill.transform.position) && !spill.Touches(spill.transform.position+Vector3.up),"drink footprint contact");
+     Debug.Log("PROBE PROPS "+state.dressing.Length);
      Look(initial.eulerAngles);cam.transform.rotation=initial;
     }
    }
@@ -196,7 +487,14 @@ public class CampaignTest : MonoBehaviour
     Check(door.CanOpen,"exit unlocked after mission chain");
     Check(door.GetComponents<BoxCollider>().Any(b=>b.isTrigger &&
         b.bounds.Contains(new Vector3(13.06f,-15f,.32f))),"exit reachable from stair lobby");
-    m.ResetProgress();
+    CampaignSave.Write();
+    CampaignSave.Resume("TheLand_Scene");
+    yield return SceneManager.LoadSceneAsync(i);
+    for(int f=0;f<12;f++)yield return null;
+    Check(CampaignSave.Continuing && !FindObjectsByType<HandlingProp>(FindObjectsSortMode.None).Any(p=>p.Label=="Mug") &&
+        FindObjectsByType<HandlingProp>(FindObjectsSortMode.None).Any(p=>p.Label=="Journal"),"restore apartment objects");
+    Debug.Log("PROBE RESTORE props "+FindObjectsByType<HandlingProp>(FindObjectsSortMode.None).Length);
+    MissionManager.Instance.ResetProgress();
    }
    if(i==3){
     var street=FindFirstObjectByType<StreetLife>();
@@ -243,6 +541,19 @@ public class CampaignTest : MonoBehaviour
     var repair=FindFirstObjectByType<PierRepair>();
     int picked=(int)typeof(PierRepair).GetField("collected",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(repair);
     Check(picked==3,"pier pickups "+picked);
+    yield return Tap(Key.Escape);
+    yield return Tap(Key.UpArrow);
+    yield return Tap(Key.Enter);
+    yield return null;
+    Check(GameObject.Find("Inspection camera"),"inspect opens");
+    var preview=GameObject.Find("Inspection camera");
+    if(preview)preview.GetComponent<Camera>().Render();
+    Shot("Inspection",cam);
+    yield return Tap(Key.RightArrow);yield return null;
+    yield return Tap(Key.Escape);
+    yield return Tap(Key.Escape);
+    yield return null;
+    Check(!CampaignPause.Open && cargo.inv.Count(x=>x)==3 && !GameObject.Find("Inspection camera"),"inspect cleanup");
     player.GetComponent<Rigidbody>().position=new Vector3(-119.66f,-.61f,33.05f);
     yield return new WaitForFixedUpdate();yield return new WaitForSeconds(.25f);
     var kb=Keyboard.current;
@@ -253,6 +564,8 @@ public class CampaignTest : MonoBehaviour
    if(i==5){
     var sub=FindFirstObjectByType<SubmarineController>();
     var path=(Vector3[])typeof(DiveNavigation).GetField("channel",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(FindFirstObjectByType<DiveNavigation>());
+    sub.TakeSharkHit();yield return null;yield return null;
+    Check(GameObject.Find("Stress fracture"),"hull fracture");
     var begin=sub.transform.position;
     foreach(var pt in path){
      var hits=Physics.SphereCastAll(begin,3.8f,(pt-begin).normalized,Vector3.Distance(begin,pt),~0,QueryTriggerInteraction.Ignore);
@@ -260,8 +573,35 @@ public class CampaignTest : MonoBehaviour
      begin=pt;
     }
     var method=typeof(SubmarineController).GetMethod("SetView",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
-    method.Invoke(sub,new object[]{false});yield return null;Shot("Chase",cam);
-    method.Invoke(sub,new object[]{true});yield return null;
+    var glass=GameObject.Find("Inner surface")?.GetComponent<RawImage>();
+    Check(glass && glass.texture && glass.enabled && glass.material.shader.isSupported,"cabin fingerprints");
+    method.Invoke(sub,new object[]{false});yield return null;yield return null;
+    Check(glass && !glass.enabled,"no external visor");
+    Check(GameObject.Find("Cabin damage").GetComponent<CanvasGroup>().alpha==0,"cracks restricted to cabin");
+    var depthMeter=FindFirstObjectByType<DiveNavigation>();
+    Check(depthMeter.Depth>170 && depthMeter.Depth<188 && depthMeter.PressureBar>18 && depthMeter.PressureBar<21,"depth and pressure");
+    Debug.Log("PROBE DEPTH "+depthMeter.Depth+" bar "+depthMeter.PressureBar);
+    Shot("Chase",cam);
+    method.Invoke(sub,new object[]{true});yield return null;yield return null;
+    Check(glass && glass.enabled,"restore cabin visor");
+    var sonar=FindFirstObjectByType<RouteDisplay>();
+    var attacker=FindFirstObjectByType<Shark>();
+    Check(sonar && attacker,"shark sonar targets");
+    if(attacker && sonar){
+        var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+        var state=typeof(Shark).GetField("state",flags);
+        state.SetValue(attacker,System.Enum.Parse(state.FieldType,"Attack"));
+        typeof(Shark).GetField("victim",flags).SetValue(attacker,sub);
+        typeof(Shark).GetField("stateUntil",flags).SetValue(attacker,Time.time+5);
+        var sharkBody=attacker.GetComponent<Rigidbody>();
+        sharkBody.position=sub.transform.position+Vector3.forward*20;
+        sharkBody.rotation=Quaternion.LookRotation(Vector3.back);
+        yield return new WaitForFixedUpdate();
+        yield return Tap(Key.B);
+        yield return new WaitForSeconds(.5f);
+        Check(sonar.Deflected>0 && !attacker.Charging && !sonar.Ping(),"deflect attack and prevent repeat");
+        Debug.Log("PROBE SONAR "+sonar.Deflected+" cooldown "+sonar.ChargeTime);
+    }
     sub.GetComponent<Rigidbody>().position=path.Last();yield return new WaitForFixedUpdate(); yield return null;
     Check(ScenePassage.Busy,"base dock contact");
     yield return new WaitForSeconds(2.4f);
@@ -272,6 +612,56 @@ public class CampaignTest : MonoBehaviour
     Check(car.HasDriver && !player.View.gameObject.activeSelf,"car entry");
     var drive=Camera.allCameras.First(c=>c.name=="CarCamera");
     Shot("Driver",drive);
+    var map=FindFirstObjectByType<RouteDisplay>();
+    var scratch=new GameObject("Map observer");
+    scratch.transform.SetPositionAndRotation(new Vector3(40,5,2),Quaternion.Euler(0,90,0));
+    var image=map.RoadImage(scratch.transform);
+    File.WriteAllBytes("Library/Turn.png",image.EncodeToPNG());
+    Check(image.GetPixels32().Count(v=>v.g>190)>300,"route visible");
+    foreach(float angle in new[]{45f,89f,180f,270f}){
+        scratch.transform.rotation=Quaternion.Euler(0,angle,0);
+        Check(map.RoadImage(scratch.transform).GetPixels32().Count(v=>v.g>190)>180,"route rotated "+angle);
+    }
+    Destroy(scratch);
+    yield return Tap(Key.M);
+    var score=(AudioSource)typeof(CampaignPause).GetField("score",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(FindFirstObjectByType<CampaignPause>());
+    Check(score.mute,"radio off");
+    yield return Tap(Key.M);
+    Check(!score.mute,"radio on");
+    yield return Tap(Key.H);
+    Check(GameObject.Find("Brake lamp").GetComponent<Light>().color.g>0,"hazard lamps");
+    yield return Tap(Key.H);
+    var rain=FindFirstObjectByType<CampaignScene>();
+    var street=FindFirstObjectByType<StreetLife>();
+    const System.Reflection.BindingFlags indoorFlags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+    var clothing=(IList)typeof(StreetLife).GetField("clothing",indoorFlags).GetValue(street);
+    Check(clothing.Count>0,"NPC fabric bindings");
+    float Moisture(){
+     float value=0;
+     foreach(var part in clothing)value+= (float)part.GetType().GetField("moisture").GetValue(part);
+     return value;
+    }
+    void SetWeather(float amount){
+     typeof(CampaignScene).GetProperty("Rainfall").SetValue(rain,amount);
+     typeof(StreetLife).GetField("nextSoak",indoorFlags).SetValue(street,0f);
+     street.SendMessage("WetFabric");
+    }
+    SetWeather(1);
+    var wet=Moisture();
+    SetWeather(0);
+    Check(wet>0 && Moisture()<wet,"NPC coats drying");
+    Debug.Log("PROBE CLOTH "+clothing.Count+" wet "+wet+" dry "+Moisture());
+    var field=typeof(CampaignScene).GetField("rain",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+    var wetness=typeof(CampaignScene).GetField("wetness",indoorFlags);
+    wetness.SetValue(rain,1f);
+    float downpour=Time.time+1.1f;
+    while(Time.time<downpour){field.SetValue(rain,1f);yield return null;}
+    var showers=GameObject.Find("Coastal showers").GetComponent<ParticleSystem>();
+    Check(showers.particleCount>0,"physical rain");
+    Debug.Log("PROBE RAIN "+showers.particleCount+" drops");
+    var asphalt=GameObject.Find("Junction0 Asphalt").GetComponent<Renderer>().sharedMaterial;
+    Check(asphalt.GetTexture("_BumpMap") && asphalt.IsKeywordEnabled("_NORMALMAP") && asphalt.GetFloat("_Smoothness")>.65f,"wet asphalt");
+    Shot("Rain2",drive);
     car.SendMessage("SwitchView");yield return null;
     Shot("CarChase",drive);
     car.ExitCar();yield return null;

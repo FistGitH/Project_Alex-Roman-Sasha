@@ -18,9 +18,9 @@ public class MissionManager : MonoBehaviour
     public event Action<int, int> OnProgressChanged;
     public event System.Action<MissionData> OnMissionCompleted;
 
-    private const string CurrentMissionIDKey = "CurrentMissionID";
-    private const string CurrentMissionAmountKey = "CurrentMissionAmount";
-    private const string CurrentMissionCompletedKey = "CurrentMissionCompleted";
+    private static string CurrentMissionIDKey => CampaignSave.Key("CurrentMissionID");
+    private static string CurrentMissionAmountKey => CampaignSave.Key("CurrentMissionAmount");
+    private static string CurrentMissionCompletedKey => CampaignSave.Key("CurrentMissionCompleted");
 
     private void Awake()
     {
@@ -240,6 +240,13 @@ public class MissionManager : MonoBehaviour
 
         PlayerPrefs.Save();
         if(CampaignSave.Data.scene=="TheLand_Scene")CampaignSave.Write();
+    }
+
+    public void ReloadProfile()
+    {
+        missions.Clear();
+        currentMission=null;
+        LoadProgress();
     }
 
     private void LoadProgress()

@@ -28,6 +28,12 @@ public sealed class ScenePassage : MonoBehaviour
         shade.rectTransform.anchorMin = Vector2.zero;
         shade.rectTransform.anchorMax = Vector2.one;
         shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
+        if(scene=="UnderWaterBase_Scene" || scene=="RocketLaunching_Scene"){
+            var voice=overlay.AddComponent<AudioSource>();
+            voice.clip=CampaignVoice.Clip(scene=="UnderWaterBase_Scene"?"dock":"power");
+            voice.volume=.68f;
+            if(voice.clip)voice.Play();
+        }
         current.StartCoroutine(current.Cross(scene));
     }
 

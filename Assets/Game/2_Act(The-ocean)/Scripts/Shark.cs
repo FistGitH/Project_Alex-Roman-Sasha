@@ -78,12 +78,12 @@ public class Shark : MonoBehaviour
         if (state == State.Attack && victim != null)
         {
             direction = victim.transform.position - body.position;
-            currentSpeed = attackSpeed;
+            currentSpeed = attackSpeed*(state==State.Attack?CampaignPause.Challenge:1);
         }
         else if (state == State.Retreat)
         {
             direction = retreatDirection;
-            currentSpeed = attackSpeed;
+            currentSpeed = attackSpeed*(state==State.Attack?CampaignPause.Challenge:1);
         }
         else
         {
@@ -157,6 +157,14 @@ public class Shark : MonoBehaviour
         submarine.TakeSharkHit();
     }
 
+    public bool Charging=>state==State.Attack && victim;
+    public bool Repel(SubmarineController source){
+        if(!source || victim!=source || !Charging || !isActiveAndEnabled)return false;
+        if((body.position-source.transform.position).sqrMagnitude>32*32)return false;
+        BeginRetreat();
+        return true;
+    }
+
     private void BeginRetreat()
     {
         retreatDirection = victim != null
@@ -166,7 +174,7 @@ public class Shark : MonoBehaviour
             retreatDirection = -(body.rotation * Vector3.forward);
         retreatDirection.Normalize();
         state = State.Retreat;
-        stateUntil = Time.time + Mathf.Max(0.5f, retreatDuration);
+        stateUntil = Time.time + Mathf.Max(0.5f, retreatDuration/CampaignPause.Challenge);
     }
 
     private void PickPatrolTarget()

@@ -33,6 +33,8 @@ public class RidePatrol : MonoBehaviour
         audio.volume = .55f;
         audio.spatialBlend = .85f;
         audio.minDistance = 9f;
+        AcousticPath.Bind(audio);
+        CampaignPause.Describe("Police siren",transform.position,60,2);
         audio.Play();
     }
 

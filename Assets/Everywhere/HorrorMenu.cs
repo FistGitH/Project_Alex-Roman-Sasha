@@ -45,7 +45,7 @@ public static partial class HorrorUI
         Place(header, left, new Vector2(135, 208), new Vector2(750,270));
         if (header.TryGetComponent(out Image matte)) matte.enabled = false;
         var title = header.Find("NameOfgame").GetComponent<TMP_Text>();
-        if (title.text == "Name") title.text = "KOVCHEG<color=#74D6D5>-13</color>";
+        if (title.text=="Name" || string.IsNullOrWhiteSpace(title.text)) title.text=Application.productName;
         if (!heading)
         {
             var art = Resources.Load<CampaignArt>("CampaignArt");
@@ -53,7 +53,10 @@ public static partial class HorrorUI
         }
         if (heading) title.font = heading;
         title.fontStyle = FontStyles.Normal;
-        title.fontSizeMax = 87;
+        title.enableAutoSizing = true;
+        title.fontSizeMin = 28;
+        title.fontSizeMax = 72;
+        title.textWrappingMode = TextWrappingModes.NoWrap;
         title.characterSpacing = 3;
         title.alignment = TextAlignmentOptions.MidlineLeft;
         Place(title.rectTransform, left, new Vector2(-4, 38), new Vector2(760,116));
@@ -85,6 +88,7 @@ public static partial class HorrorUI
             Place(mark.rectTransform, left, new Vector2(380,0), new Vector2(34,40));
         }
 
+        Checkpoint(root);
         var settings = menu.SettingsPanel.transform;
         if (settings.TryGetComponent(out Image shade)) shade.color = new Color(.01f,.025f,.04f,.78f);
         var deck = (RectTransform)settings.Find("Deco");

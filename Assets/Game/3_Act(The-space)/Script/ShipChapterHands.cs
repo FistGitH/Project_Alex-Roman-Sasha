@@ -57,7 +57,7 @@ public sealed partial class ShipChapter
             prop.localScale*=.72f;props[side]=prop;break;
         }
     }
-    float stride, gait;
+    float stride, gait, stress, breathPhase;
     void LateUpdate()
     {
         if(!eyes || !bag || !artReady)return;
@@ -86,8 +86,12 @@ public sealed partial class ShipChapter
         heldRoll.gameObject.SetActive(dressing);
         float reach=time>=0 && time<1?Mathf.Sin(time*Mathf.PI):0;
         float pace=busy||hidden?0:Mathf.Min(1,Vector3.ProjectOnPlane(body.linearVelocity,Vector3.up).magnitude/7);
-        gait=Mathf.MoveTowards(gait,pace,Time.deltaTime*4);stride+=Time.deltaTime*(5+gait*7);
+        gait=Mathf.MoveTowards(gait,pace,Time.deltaTime*4);stride=player.StridePhase-Mathf.PI*.5f;
         var eye=eyes.transform;
+        float proximity=stalker.Hunting ? Mathf.InverseLerp(15,2,Vector3.Distance(stalker.transform.position,body.position)) : 0;
+        float fear=CampaignPause.Sway && carrying ? Mathf.Max(.21f*wounds,proximity*stalker.Danger) : 0;
+        stress=Mathf.MoveTowards(stress,fear,Time.deltaTime*(fear>stress?1.8f:.34f));
+        breathPhase+=Time.deltaTime*(2+stress*3.4f+gait*1.6f);
         for(int i=0;i<2;i++)
         {
             var a=arms[i];float side=i==0?-1:1;
@@ -98,7 +102,11 @@ public sealed partial class ShipChapter
             float swing=Mathf.Sin(stride+i*Mathf.PI)*gait;
             rest+=held?new Vector3(0,.006f*swing,.008f*swing):
                 new Vector3(.016f*swing,.037f*swing+.022f*gait,.068f*swing);
-            rest.y+=.007f*Mathf.Sin(Time.time*2+i);
+            rest.y+=(.005f+.006f*stress)*Mathf.Sin(breathPhase+i*.23f);
+            float tremor=stress*(held?.0038f:.0056f);
+            float cycle=Time.time*49+i*1.73f;
+            rest.x+=tremor*(Mathf.Sin(cycle)+.43f*Mathf.Sin(cycle*1.42f));
+            rest.y+=tremor*Mathf.Cos(cycle*.88f);
             Vector3 wrist=eye.TransformPoint(rest);
             var lateral=Vector3.ProjectOnPlane(eye.right,Vector3.up).normalized*side;
             var probe=eye.position+Vector3.up*(-.12f+.025f*swing)+Vector3.ProjectOnPlane(eye.forward,Vector3.up).normalized*(.28f+.07f*swing);

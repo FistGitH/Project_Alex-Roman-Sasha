@@ -128,6 +128,12 @@ public sealed partial class MorningRoutine : MonoBehaviour
         if(Physics.Raycast(eye.position,d,out var wall,d.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)
             && wall.distance<d.magnitude-.78f && !wall.transform.IsChildOf(actor.transform))return;
         available=true;
+        Transform target=Current switch{
+            "Clothes"=>jacket,"Fridge"=>handle,"Pan"=>drawer,"Cook"=>pan,"Eat"=>plate,"Keys"=>keys,_=>null
+        };
+        if(!target && Physics.Raycast(eye.position,d,out var fixture,d.magnitude+.3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            target=fixture.transform;
+        FocusLine.Offer(target,3);
         if(Keyboard.current==null || !Keyboard.current.eKey.wasPressedThisFrame)return;
         available=false;
         actor.ResetMotion();
@@ -245,6 +251,7 @@ public sealed partial class MorningRoutine : MonoBehaviour
         faucet=stream.gameObject.AddComponent<AudioSource>();
         faucet.clip=art.water;faucet.loop=true;faucet.playOnAwake=false;faucet.volume=.24f;
         faucet.spatialBlend=.65f;
+        AcousticPath.Bind(faucet);
         var water=Finish("Water",new Color(.57f,.78f,.85f),.95f);
         kit.Rod(stream,"Stream",Vector3.zero,Vector3.down*.57f,.015f,water);
         var highlight=Finish("Water reflection",new Color(.83f,.93f,.98f),1);

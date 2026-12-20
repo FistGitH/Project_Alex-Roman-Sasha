@@ -40,11 +40,14 @@ public sealed class PropHandling : MonoBehaviour
         }
         if(Held)
         {
+            if(k.rKey.wasPressedThisFrame)Drink();
             if(sip>0)
             {
                 sip=Mathf.Max(0,sip-Time.deltaTime);
-                float blend=Mathf.SmoothStep(0,1,Mathf.Sin(Mathf.PI*sip/1.9f));
-                rotation=Quaternion.Euler(-14-36*blend,0,0)*Quaternion.Euler(0,yaw,0);
+                float blend=SipBlend;
+                rotation=Quaternion.Euler(Mathf.Lerp(tilt,dry?-43:-62,blend),0,0)*Quaternion.Euler(0,yaw,0);
+                if(!dry)Held.SetLevel(startLevel-.25f*Mathf.SmoothStep(0,1,(.65f-sip/duration)/.3f));
+                if(sip<=0 && dry)emptyUntil=Time.time+1;
                 return;
             }
             if(k.gKey.wasPressedThisFrame || k.tKey.wasPressedThisFrame || k.eKey.wasPressedThisFrame)
@@ -87,12 +90,20 @@ public sealed class PropHandling : MonoBehaviour
                 range=hits[i].distance;
             }
         }
+        if(focus)FocusLine.Offer(focus.transform);
         if(!focus || !k.gKey.wasPressedThisFrame) return;
         Accept(focus);
     }
 
-    float sip;
-    public void Drink(){if(Held && Held.Round)sip=1.9f;}
+    float sip,duration,startLevel,emptyUntil;
+    bool dry;
+    float SipBlend=>sip<=0?0:Mathf.SmoothStep(0,1,Mathf.Sin(Mathf.PI*sip/duration));
+    public void Drink(){
+        if(!Held || !Held.Round || sip>0)return;
+        startLevel=Held.Level;
+        dry=startLevel<=0;
+        sip=duration=dry?1.08f:1.9f;
+    }
     public void Accept(HandlingProp cup)
     {
         if(Held || !cup)return;
@@ -112,9 +123,9 @@ public sealed class PropHandling : MonoBehaviour
         var body=Held.Body;
         var origin=transform.position;
         float reach=Held.Round ? .46f : .52f;
-        float sipBlend=Mathf.SmoothStep(0,1,Mathf.Sin(Mathf.PI*sip/1.9f));
-        reach-=.208f*sipBlend;
-        var direction=transform.TransformDirection(new Vector3(-.10f+.085f*sipBlend,-.071f-.023f*sipBlend,reach)).normalized;
+        float sipBlend=SipBlend;
+        reach-=.232f*sipBlend;
+        var direction=transform.TransformDirection(new Vector3(-.10f+.085f*sipBlend,-.071f+.022f*sipBlend,reach)).normalized;
         int n=Physics.SphereCastNonAlloc(origin,Held.Radius*.68f,direction,hits,reach,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
         for(int i=0;i<n;i++)
         {
@@ -145,7 +156,7 @@ public sealed class PropHandling : MonoBehaviour
             body.AddForce(transform.forward*4.8f+transform.up*.8f,ForceMode.VelocityChange);
             body.AddTorque(transform.right*2,ForceMode.VelocityChange);
         }
-        sip=0;
+        sip=emptyUntil=0;
         Held=null;
         Closing=GripWeight=0;
     }
@@ -157,9 +168,10 @@ public sealed class PropHandling : MonoBehaviour
         if(text==null) text=new GUIStyle(GUI.skin.label){ alignment=TextAnchor.MiddleCenter,normal={textColor=HorrorUI.Paper} };
         text.fontSize=Mathf.Clamp(Screen.height/54,11,22);
         string hint=Held?"[Z/X] Turn     [V] Tilt     [G] Release     [T] Throw":"[G]  Inspect   /   "+focus.Label;
-        var content=new GUIContent(CampaignText.T(hint));
+        string prompt=Held && Held.Round ? (Time.time<emptyUntil?"Empty cup":"[R] Drink")+"     ":"";
+        var content=new GUIContent(CampaignText.T(prompt+hint));
         if(text.CalcSize(content).x>Screen.width-52)
-            content.text=CampaignText.T(Held?"Z/X  Turn    V  Tilt    G  Release    T  Throw":hint);
+            content.text=CampaignText.T(prompt)+CampaignText.T(Held?"Z/X  Turn    V  Tilt    G  Release    T  Throw":hint);
         while(text.fontSize>9 && text.CalcSize(content).x>Screen.width-52)text.fontSize--;
         var size=text.CalcSize(content);
         var rect=new Rect((Screen.width-size.x)/2-18,Screen.height*.77f,size.x+36,size.y+14);

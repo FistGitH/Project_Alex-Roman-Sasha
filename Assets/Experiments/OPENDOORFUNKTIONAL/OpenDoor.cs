@@ -103,6 +103,7 @@ public class OpenDoor : MonoBehaviour
             if(gripDelay<=Time.deltaTime)ReleaseHinge();
             else gripDelay-=Time.deltaTime;
         }
+        if(playerInside && !IsOpen && landingMessage==null)FocusLine.Offer(transform);
         if (!playerInside || Time.timeScale == 0f || Keyboard.current == null)
             return;
 
@@ -130,6 +131,7 @@ public class OpenDoor : MonoBehaviour
         {
             if (Keyboard.current.eKey.wasPressedThisFrame)
             {
+                if(!IsOpen)AcousticPath.Door(transform,true,false);
                 animator.SetBool("EnterTrigger", true);
 
                 Locker.SetActive(false);
@@ -194,6 +196,7 @@ public class OpenDoor : MonoBehaviour
                 if (Getkey)
                 {
                     sliderFill.color = successColor;
+                    if(!IsOpen)AcousticPath.Door(transform,true,false);
                     animator.SetBool("EnterTrigger", true);
 
                     Locker.SetActive(false);
@@ -252,6 +255,7 @@ public class OpenDoor : MonoBehaviour
 
         if (!Needkey)
         {
+            if(IsOpen)AcousticPath.Door(transform,false,false);
             animator.SetBool("EnterTrigger", false);
             Locker.SetActive(true);
         }

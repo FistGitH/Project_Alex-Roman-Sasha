@@ -72,7 +72,7 @@ public sealed class CampaignInteriors : MonoBehaviour
         return copy;
     }
 
-    Bounds Model(Part id,Vector3 foot,float length,float yaw=0,bool solid=false,Vector3? fit=null)
+    Bounds Model(Part id,Vector3 foot,float length,float yaw=0,bool solid=false,Vector3? fit=null,Transform follow=null)
     {
         var prefab=art.equipment[(int)id];
         var holder=kit.Group(id.ToString(),Vector3.zero);
@@ -100,6 +100,7 @@ public sealed class CampaignInteriors : MonoBehaviour
         if(fit is Vector3 target)
             holder.localScale=new Vector3(target.x/bounds.size.x,target.y/bounds.size.y,target.z/bounds.size.z);
         holder.SetPositionAndRotation(foot,Quaternion.Euler(0,yaw,0));
+        if(follow)holder.SetParent(follow,true);
         bounds=renderers[0].bounds;
         foreach(var mesh in renderers)bounds.Encapsulate(mesh.bounds);
         foreach(var light in model.GetComponentsInChildren<Light>(true))
@@ -328,6 +329,36 @@ public sealed class CampaignInteriors : MonoBehaviour
 
     void Base()
     {
+        // Extend the landing volume downward only. Moving shelves keep their original pivots.
+        foreach(var tile in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+        {
+            var parent=tile.transform.parent;
+            if(!parent || !parent.name.Contains("parcur_tile") || !tile.name.StartsWith("Floor_"))continue;
+            if(!tile.TryGetComponent<BoxCollider>(out var box))continue;
+            var t=tile.transform;
+            // Imported floors use local Z for thickness and two pieces are tilted.
+            // Project the mesh into the upright footprint of its parent.
+            var yaw=parent.eulerAngles.y;
+            var upright=Quaternion.Euler(0,yaw,0);
+            var inverse=Quaternion.Inverse(upright);
+            var mesh=tile.localBounds;
+            var projected=new Bounds(Vector3.zero,Vector3.zero);
+            for(int i=0;i<8;i++){
+                var corner=new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1);
+                projected.Encapsulate(inverse*t.TransformVector(Vector3.Scale(corner,mesh.extents)));
+            }
+            var centre=t.TransformPoint(mesh.center);
+            float top=centre.y;
+            bool moving=parent.name.StartsWith("moovable");
+            float height=moving?.46f:Mathf.Max(.42f,top-15.46f);
+            var foot=new Vector3(centre.x,top-height,centre.z);
+            var target=new Vector3(projected.size.x,height,projected.size.z);
+            if(target.x<.3f || target.z<.3f)continue;
+            Model(moving?Part.Case:height>1.55f?Part.Cabinet:height>1?Part.BoxC:Part.BoxB,
+                foot,1,yaw,solid:true,fit:target,follow:moving?parent:null);
+            tile.enabled=false;
+            box.enabled=false;
+        }
         // Preserve the six original landing colliders, including their top heights.
         int crate=0;
         foreach(var step in FindObjectsByType<BoxCollider>(FindObjectsSortMode.InstanceID))

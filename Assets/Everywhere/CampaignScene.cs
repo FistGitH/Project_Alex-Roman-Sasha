@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-public sealed class CampaignScene : MonoBehaviour
+public sealed partial class CampaignScene : MonoBehaviour
 {
     VolumeProfile profile;
     ColorAdjustments tone;
@@ -15,6 +15,27 @@ public sealed class CampaignScene : MonoBehaviour
         if (scene && scene.tone) scene.tone.postExposure.Override(scene.exposure + value);
     }
     Material dustMaterial;
+    Bloom highlights;
+    FilmGrain grain;
+    float bloomStrength,grainStrength;
+    internal void PictureProfile(Bloom glow,FilmGrain film)
+    {
+        highlights=glow;
+        grain=film;
+        bloomStrength=glow.intensity.value;
+        grainStrength=film.intensity.value;
+        ApplyPicture();
+    }
+    internal void ApplyPicture()
+    {
+        bool high=CampaignPause.PictureQuality>=2;
+        if(highlights){
+            highlights.intensity.Override(PlayerPrefs.GetInt("Abyss.Bloom",1)==1?bloomStrength:0);
+            highlights.highQualityFiltering.Override(high);
+        }
+        if(grain)grain.intensity.Override(PlayerPrefs.GetInt("Abyss.Grain",1)==1?grainStrength:0);
+        if(surroundings)surroundings.enabled=high && !deckDark;
+    }
 
 
     public static bool Playable(string scene) => scene == "Office_Scene" || scene == "TheLand_Scene" || scene == "RideToWork" ||
@@ -51,7 +72,16 @@ public sealed class CampaignScene : MonoBehaviour
             if (camera.gameObject.scene != scene || camera.targetTexture || camera.cameraType != CameraType.Game) continue;
             var settings = camera.GetUniversalAdditionalCameraData();
             settings.renderPostProcessing = true;
-            settings.antialiasing = preset == 0 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            bool temporal=preset==3 && settings.renderType==CameraRenderType.Base &&
+                (settings.cameraStack==null || settings.cameraStack.Count==0);
+            settings.antialiasing=temporal?AntialiasingMode.TemporalAntiAliasing:
+                preset==0?AntialiasingMode.FastApproximateAntialiasing:AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            if(temporal){
+                settings.taaSettings.quality=TemporalAAQuality.High;
+                settings.taaSettings.baseBlendFactor=.18f;
+                settings.taaSettings.mipBias=-.22f;
+                settings.taaSettings.contrastAdaptiveSharpening=.26f;
+            }
             settings.antialiasingQuality = preset == 1 ? AntialiasingQuality.Medium : AntialiasingQuality.High;
             camera.allowHDR = true;
             camera.allowDynamicResolution = false;
@@ -76,13 +106,15 @@ public sealed class CampaignScene : MonoBehaviour
         foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             if (canvas.gameObject.scene == scene) HorrorUI.Prepare(canvas, lobby);
 
-        UpdateCameras(scene, SettingsManager.Instance ? SettingsManager.Instance.Preset : 2);
+        UpdateCameras(scene, CampaignPause.PictureQuality);
         if (!ship) Grade(stage);
+        if(Playable(stage) || stage=="OpeningCutScene" || stage=="RocketLaunching_Scene")
+            StartCoroutine(PrepareOptics(stage));
         if (lobby || station || stage == "RideToWork" || stage == "Pier_Scene")
         {
             var art = Resources.Load<CampaignArt>("CampaignArt");
             if (lobby || station) Loop(art.ventilation, lobby ? .055f : .115f);
-            else Loop(art.wind, .085f);
+            else outside=Loop(art.wind, .085f);
             if (stage == "Pier_Scene")
             {
                 gameObject.AddComponent<HarbourTraffic>();
@@ -94,9 +126,16 @@ public sealed class CampaignScene : MonoBehaviour
                 water.maxDistance = 85;
             }
         }
+        if(station || ship || stage=="OpeningCutScene"){
+            var room=gameObject.AddComponent<AudioReverbZone>();
+            room.minDistance=260;room.maxDistance=280;
+            room.reverbPreset=ship?AudioReverbPreset.Hallway:AudioReverbPreset.StoneCorridor;
+        }
+        if(Playable(stage) || stage=="OpeningCutScene" || stage=="RocketLaunching_Scene")EnvironmentFor(stage);
         if (!Playable(stage)) return;
+        gameObject.AddComponent<CheckpointPhoto>();
         #if !ABYSS_DEMO
-        PlayerPrefs.SetString("CampaignScene", stage);
+        PlayerPrefs.SetString(CampaignSave.Key("CampaignScene"), stage);
 #endif
         PlayerPrefs.Save();
         if (dive)
@@ -121,6 +160,7 @@ public sealed class CampaignScene : MonoBehaviour
             hands.Setup(sub, null, null);
             pilot.SetHelm(hands);
             Particles(cockpit.transform, true);
+            Wake(sub);
             Spray(sub.transform,Vector3.back*2.35f,true);
             return;
         }
@@ -131,16 +171,19 @@ public sealed class CampaignScene : MonoBehaviour
         if (stage == "Pier_Scene") body.position = new Vector3(body.position.x, -.59f, body.position.z);
         MapBoundary.Install(body);
         gameObject.AddComponent<FieldStation>();
-        gameObject.AddComponent<FieldBody>().Bind(player);
+        if(stage=="Office_Scene" || station || ship)gameObject.AddComponent<SignalRelay>();
+        avatar=gameObject.AddComponent<FieldBody>();
+        avatar.Bind(player);
         gameObject.AddComponent<CampaignInteriors>();
         if (stage == "TheLand_Scene") gameObject.AddComponent<MorningRoutine>();
         if (stage == "Office_Scene") gameObject.AddComponent<OfficeVisit>();
         if (stage == "TheLand_Scene" || stage == "RideToWork" || stage == "Office_Scene" || stage == "Pier_Scene") gameObject.AddComponent<StreetLife>();
+        if(player.View)player.View.gameObject.AddComponent<FocusLine>();
         if (ship) return; // ShipChapter owns the chapter-specific gear, lighting and poses.
         var view = player.View;
         var inventory = FindFirstObjectByType<inventory>();
         view.gameObject.AddComponent<FieldHands>().Setup(body, player, inventory);
-        if (station || stage == "TheLand_Scene") Particles(view.transform, false);
+        if (station || stage == "TheLand_Scene" || stage=="Office_Scene") Particles(view.transform, false);
         if (stage == "RideToWork")
         {
             var car = FindFirstObjectByType<Car>();
@@ -188,13 +231,18 @@ public sealed class CampaignScene : MonoBehaviour
         bloom.intensity.Override(ocean ? .18f : .115f);
         bloom.threshold.Override(1.12f);
         bloom.clamp.Override(4f);
+        bloom.highQualityFiltering.Override(!SettingsManager.Instance || SettingsManager.Instance.Preset>=2);
+        var split=profile.Add<SplitToning>();
+        split.shadows.Override(ocean?new Color(.449f,.494f,.535f):new Color(.478f,.493f,.51f));
+        split.highlights.Override(ocean?new Color(.5f,.507f,.52f):new Color(.534f,.51f,.481f));
         var lens = profile.Add<Vignette>();
         lens.intensity.Override(ocean ? .25f : .19f);
         lens.smoothness.Override(.54f);
         var film = profile.Add<FilmGrain>();
         film.type.Override(FilmGrainLookup.Thin1);
-        film.intensity.Override(.095f);
+        film.intensity.Override(ocean?.053f:.025f);
         film.response.Override(.77f);
+        PictureProfile(bloom,film);
         if (outdoors)
         {
             RenderSettings.fog = true;
@@ -233,6 +281,7 @@ public sealed class CampaignScene : MonoBehaviour
 
     void LateUpdate()
     {
+        if(opticsReady && Time.timeScale>0)UpdateOptics();
         if (!observer) return;
         if(Time.time >= nextLighting)
         {
@@ -291,6 +340,8 @@ public sealed class CampaignScene : MonoBehaviour
 
     public void Leak(Vector3 p)
     {
+        if(Physics.Raycast(p,Vector3.down,out var floor,3.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            DrinkSpill.PipeLeak(transform,floor,Resources.Load<CampaignArt>("CampaignArt"));
         var drip=Spray(transform,transform.InverseTransformPoint(p),false);
         var morning=Resources.Load<MorningArt>("MorningArt");
         if(!morning||!morning.water)return;
@@ -363,10 +414,47 @@ public sealed class CampaignScene : MonoBehaviour
         system.Play();
     }
 
+    AudioClip transmission;
+    AudioSource receiver;
+
+    // The same short-short-long signature survives changes of depth and pitch.
+    public void Pulse(float pitch, float gain, float delay=0)
+    {
+        if(!receiver){
+            const int rate=24000;
+            var samples=new float[rate*2];
+            for(int i=0;i<samples.Length;i++){
+                float time=i/(float)rate;
+                float age=time<.26f?time:time<.68f?time-.26f:time-.68f;
+                float envelope=Mathf.Sin(Mathf.PI*Mathf.Clamp01(age/(time<.68f?.205f:1.26f)));
+                float hz=time<.26f?438:time<.68f?432:219;
+                float phase=2*Mathf.PI*hz*age;
+                samples[i]=envelope*Mathf.Exp(-age*2.7f)*(.72f*Mathf.Sin(phase)+.23f*Mathf.Sin(2.013f*phase));
+            }
+            transmission=AudioClip.Create("Seabed return",samples.Length,1,rate,false);
+            transmission.SetData(samples,0);
+            receiver=new GameObject("Hydrophone").AddComponent<AudioSource>();
+            receiver.transform.SetParent(transform,false);
+            receiver.playOnAwake=false;
+            receiver.clip=transmission;
+            var echo=receiver.gameObject.AddComponent<AudioEchoFilter>();
+            echo.delay=370;echo.decayRatio=.3f;echo.wetMix=.23f;
+        }
+        receiver.pitch=pitch;
+        receiver.volume=gain;
+        receiver.PlayDelayed(delay);
+    }
+
     void OnDestroy()
     {
 
+        if(walker)walker.Footfall-=ContactAt;
+        if(wetRubber)Destroy(wetRubber);
+        if(sole)Destroy(sole);
         if (dustMaterial) Destroy(dustMaterial);
+        if(transmission)Destroy(transmission);
+        if(innerGlass)Destroy(innerGlass);
+        ReleaseOptics();
         if (!profile) return;
         foreach (var component in profile.components) Destroy(component);
         Destroy(profile);

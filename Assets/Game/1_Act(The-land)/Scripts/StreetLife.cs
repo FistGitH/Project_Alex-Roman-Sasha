@@ -10,6 +10,40 @@ public sealed class StreetLife : MonoBehaviour
     ShipStorySet kit;
     MorningArt art;
 
+    sealed class Garment
+    {
+        public SkinnedMeshRenderer skin;
+        public int slot;
+        public MaterialPropertyBlock block;
+        public Color dry;
+        public float finish, moisture;
+    }
+    readonly List<Garment> clothing=new();
+    CampaignScene weather;
+    float nextSoak;
+
+    void WetFabric()
+    {
+        if(!weather || Time.time<nextSoak)return;
+        nextSoak=Time.time+.36f;
+        foreach(var part in clothing){
+            if(!part.skin || (part.moisture==0 && weather.Rainfall==0))continue;
+            var bounds=part.skin.bounds;
+            var top=bounds.center+Vector3.up*(bounds.extents.y+.08f);
+            float target=weather.Rainfall;
+            if(target>0 && Physics.Raycast(top,Vector3.up,16,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                target=0;
+            float amount=Mathf.MoveTowards(part.moisture,target,target>part.moisture?.049f:.008f);
+            if(amount==part.moisture)continue;
+            part.moisture=amount;
+            Color tint=Color.Lerp(part.dry,part.dry*.62f,amount);
+            tint.a=part.dry.a;
+            part.block.SetColor("_BaseColor",tint);
+            part.block.SetFloat("_Smoothness",Mathf.Lerp(part.finish,Mathf.Max(part.finish,.54f),amount));
+            part.skin.SetPropertyBlock(part.block,part.slot);
+        }
+    }
+
     Material Paint(Color tint)
     {
         var m=new Material(kit.steel.shader);
@@ -21,6 +55,8 @@ public sealed class StreetLife : MonoBehaviour
 
     void Start()
     {
+        if(gameObject.scene.name=="RideToWork" || gameObject.scene.name=="Pier_Scene")
+            weather=GetComponent<CampaignScene>();
         hero=FindFirstObjectByType<Movement>();
         car=FindFirstObjectByType<Car>();
         art=Resources.Load<MorningArt>("MorningArt");
@@ -30,6 +66,13 @@ public sealed class StreetLife : MonoBehaviour
         {
             Add(OfficeVisit.Reception,0);
             Add(OfficeVisit.Boss,0);
+            Add(new(-40,0,-13),6);
+            Add(new(-38,0,-7.8f),0);
+            Add(new(-22,0,-9),3);
+            Add(new(-36,0,-28.3f),6);
+            Add(new(-24,0,-33),4);
+            Add(new(-8.6f,0,-23.4f),0);
+            Add(new(-33,0,-18.4f),6);
         }
         else if(gameObject.scene.name=="Pier_Scene")
         {
@@ -111,7 +154,7 @@ public sealed class StreetLife : MonoBehaviour
         readonly Vector3 start,hipOrigin;
         readonly float speed,span,offset,scale,cycle,travel;
         const float TurnSeconds=1.46f, Ramp=.68f;
-        float sidestep, sidestepRate,passSide;
+        float sidestep, sidestepRate,passSide,attentionWeight,faceOffset;
 
         public Walker(Animator rig,Transform parent,Vector3 start,float span,int n)
         {
@@ -164,10 +207,13 @@ public sealed class StreetLife : MonoBehaviour
         }
 
         public Vector3 Position => root.position;
+        public Vector3 Mouth => head.position+root.forward*.11f;
+        public SpeakingFace face;
         float clockTime, panic, cooldown;
         public bool Evade(Vector3 vehicle, float speed)
         {
-            if(span<1 || cooldown>0 || speed<1 || (vehicle-root.position).sqrMagnitude>36) return false;
+            float radius=Mathf.Lerp(1.65f,3.15f,Mathf.InverseLerp(4,65,speed));
+            if(span<1 || cooldown>0 || speed<1 || (vehicle-root.position).sqrMagnitude>radius*radius) return false;
             float trip=travel+TurnSeconds;
             float clock=Mathf.Repeat(clockTime+offset,2*trip);
             if((clock>=trip)!=(vehicle.x>root.position.x))
@@ -178,12 +224,15 @@ public sealed class StreetLife : MonoBehaviour
         }
 
         float gaze;
-        public void Step(float time,Transform viewer)
+        public void Step(float time,Transform viewer,bool speaking)
         {
             float trip=travel+TurnSeconds;
             cooldown=Mathf.Max(0,cooldown-Time.deltaTime);
             panic=Mathf.Max(0,panic-Time.deltaTime);
-            clockTime+=Time.deltaTime*(panic>0?3.5f:1);
+            bool engaged=speaking && panic<=0 && viewer && (viewer.position-root.position).sqrMagnitude<25;
+            attentionWeight=Mathf.MoveTowards(attentionWeight,engaged?1:0,Time.deltaTime*(engaged?4:2.4f));
+            float pace=panic>0?3.5f:1-attentionWeight;
+            clockTime+=Time.deltaTime*pace;
             float clock=Mathf.Repeat(clockTime+offset,2*trip);
             bool back=clock>=trip;
             float t=back ? clock-trip : clock;
@@ -211,18 +260,23 @@ public sealed class StreetLife : MonoBehaviour
             }
             // Give the player space on the pavement and ease back into the lane
             // after passing. Keep the chosen side until the player has gone by.
+            moving*=Mathf.Min(1,pace);
+            var heading=Quaternion.Euler(0,yaw,0)*Vector3.forward;
+            var across=Vector3.Cross(heading,Vector3.up)*(back?-1:1);
             float clearance=0;
             if(viewer && Mathf.Abs(viewer.position.y-path.y)<3.3f)
             {
                 var delta=viewer.position-path;
-                float ahead=delta.x*(back?-1:1);
-                if(ahead>-.85f && ahead<3.6f && Mathf.Abs(delta.z)<.88f)
+                float ahead=Vector3.Dot(delta,heading);
+                float lateral=Vector3.Dot(delta,across);
+                if(ahead>-.85f && ahead<3.6f && Mathf.Abs(lateral)<.88f)
                 {
-                    if(passSide==0)passSide=delta.z<-.12f?1:-1;
+                    if(passSide==0)passSide=lateral<-.12f?1:-1;
                     float enter=Mathf.SmoothStep(0,1,(3.6f-ahead)/2.1f);
                     clearance=passSide*(passSide>0?.46f:.82f)*enter;
                 }
             }
+            clearance=Mathf.Lerp(clearance,sidestep,attentionWeight);
             if(panic>0)clearance=Mathf.Sign(start.z)*1.24f;
             if(clearance==0 && Mathf.Abs(sidestep)<.06f)passSide=0;
             sidestep=Mathf.SmoothDamp(sidestep,clearance,ref sidestepRate,.32f,1.22f);
@@ -232,8 +286,14 @@ public sealed class StreetLife : MonoBehaviour
                 sidestep=0;
                 yaw=viewer?Quaternion.LookRotation(Vector3.ProjectOnPlane(viewer.position-path,Vector3.up)).eulerAngles.y:180;
             }
-            root.SetPositionAndRotation(path+Vector3.forward*sidestep,
-                Quaternion.Euler(0,yaw+(back?1:-1)*sidestepRate*16,0));
+            float desiredTurn=0;
+            if(engaged && span>0){
+                Vector3 toward=Vector3.ProjectOnPlane(viewer.position-path,Vector3.up);
+                desiredTurn=Mathf.Clamp(Vector3.SignedAngle(heading,toward,Vector3.up),-135,135);
+            }
+            faceOffset=Mathf.MoveTowards(faceOffset,desiredTurn,Time.deltaTime*240);
+            root.SetPositionAndRotation(path+across*sidestep,
+                Quaternion.Euler(0,yaw+faceOffset+(back?1:-1)*sidestepRate*16,0));
             float phase=distance/(scale*cycle);
             float sway=Mathf.Sin(phase*Mathf.PI*2);
             float swing=Mathf.Cos(phase*Mathf.PI*2);
@@ -250,7 +310,8 @@ public sealed class StreetLife : MonoBehaviour
                 glance=Mathf.Lerp(glance,Mathf.Clamp(Mathf.Atan2(toPlayer.x,toPlayer.z)*Mathf.Rad2Deg,-46,46),attention);
             }
             gaze=Mathf.LerpAngle(gaze,glance,1-Mathf.Exp(-8*Time.deltaTime));
-            head.localRotation=Quaternion.Euler(-2+breath*2,gaze+4*swing*moving,-2*sway*moving)*headBind;
+            float nod=attentionWeight*(2.1f*Mathf.Sin(time*6+offset)+1.4f*Mathf.Sin(time*9.2f));
+            head.localRotation=Quaternion.Euler(-2+breath*2+nod,gaze+4*swing*moving,-2*sway*moving)*headBind;
             for(int i=0;i<2;i++)
             {
                 float side=i*2-1;
@@ -258,7 +319,8 @@ public sealed class StreetLife : MonoBehaviour
                 arms[i].localRotation=armBind[i];
                 elbows[i].localRotation=elbowBind[i];
                 arms[i].rotation=Quaternion.AngleAxis(19*armSwing+breath*.8f,root.right)*arms[i].rotation;
-                elbows[i].rotation=Quaternion.AngleAxis(-5+armSwing*5,root.right)*elbows[i].rotation;
+                float gesture=i==1 ? attentionWeight*(33+9*Mathf.Sin(4.2f*time+offset)) : 0;
+                elbows[i].rotation=Quaternion.AngleAxis(-5+armSwing*5-gesture,root.right)*elbows[i].rotation;
                 PlaceFoot(i,Mathf.Repeat(phase+i*.5f,1),moving,turn);
             }
         }
@@ -296,7 +358,9 @@ public sealed class StreetLife : MonoBehaviour
     AudioSource speech;
     AudioLowPassFilter voiceFilter;
     float nextAcousticCheck,voiceCutoff=20000;
-    public void Say(string line,Vector3 position,float pitch=1)
+    Walker speaker;
+    public bool Speaking=>speech && speech.isPlaying;
+    public void Say(string line,Vector3 position,float pitch=1,int actor=-1)
     {
         if(!speech)
         {
@@ -310,19 +374,35 @@ public sealed class StreetLife : MonoBehaviour
             speech.rolloffMode=AudioRolloffMode.Linear;
             speech.playOnAwake=false;
         }
+        if(speaker!=null && speaker.face)speaker.face.End();
         speech.Stop();
         speech.transform.position=position+Vector3.up*1.6f;
-        speech.clip=Resources.Load<AudioClip>("StreetAudio/"+line);
+        if(line=="desk")actor=0;
+        if(line=="signal" || line=="ocean" || line=="mission")actor=1;
+        speaker=actor>=0 && actor<walkers.Count?walkers[actor]:null;
+        string variant=line is "alarm" or "watch" or "easy" or "tools" or "hello" or "drive"
+            ? (actor%4 is 0 or 3?"F":"M"):"";
+        speech.clip=CampaignVoice.Clip(line+variant);
+        if(speech.clip)pitch=variant==""?1:.975f+.018f*(actor%4);
+        else speech.clip=Resources.Load<AudioClip>("StreetAudio/"+line);
         speech.pitch=pitch;
         nextAcousticCheck=0;
         voiceFilter.cutoffFrequency=voiceCutoff=20000;
-        if(speech.clip)speech.Play();
+        if(speech.clip){
+            speech.Play();
+            if(speaker!=null && speaker.face)speaker.face.Begin(speech,line);
+        }
     }
     void OnGUI()
     {
         if(CampaignPause.Open)return;
         if (Time.time<messageUntil && !string.IsNullOrEmpty(message))
-            CampaignText.Box(new Rect(Screen.width*.5f-182,Screen.height*.72f,364,32),message);
+            {
+                var style=new GUIStyle(GUI.skin.box){fontSize=CampaignPause.CaptionSize,fontStyle=CampaignPause.Bold?FontStyle.Bold:FontStyle.Normal,wordWrap=true,alignment=TextAnchor.MiddleCenter};
+                float width=Mathf.Min(Screen.width*.84f,560);
+                float height=style.CalcHeight(new GUIContent(CampaignText.T(message)),width)+10;
+                GUI.Box(new Rect((Screen.width-width)*.5f,Screen.height*.72f,width,height),CampaignText.T(message),style);
+            }
     }
     static readonly Color[] Fabric={new(.2f,.34f,.48f),new(.47f,.3f,.21f),
         new(.23f,.32f,.22f),new(.61f,.59f,.54f),new(.33f,.21f,.31f),new(.25f,.243f,.23f)};
@@ -378,6 +458,8 @@ public sealed class StreetLife : MonoBehaviour
                 var block=new MaterialPropertyBlock();
                 block.SetColor("_BaseColor",m.GetColor("_BaseColor")*tint);
                 r.SetPropertyBlock(block,j);
+                if(weather && !m.name.Contains("Hair") && m.HasProperty("_Smoothness"))
+                    clothing.Add(new Garment {skin=r,slot=j,block=block,dry=m.GetColor("_BaseColor")*tint,finish=m.GetFloat("_Smoothness")});
             }
         }
         var walker=new Walker(animator,pivot,start,span,n);
@@ -388,17 +470,20 @@ public sealed class StreetLife : MonoBehaviour
         var body=pivot.gameObject.AddComponent<Rigidbody>();
         body.isKinematic=true;
         body.useGravity=false;
+        walker.face=SpeakingFace.Fit(animator,n);
         walkers.Add(walker);
-        walker.Step(Time.time,observer);
+        walker.Step(Time.time,observer,false);
     }
     void Update()
     {
         if(Time.timeScale<=0)return;
+        WetFabric();
         if(!observer || !observer.gameObject.activeInHierarchy)
         {
             var cam=Camera.main;
             observer=cam ? cam.transform : null;
         }
+        if(Speaking && speaker!=null)speech.transform.position=speaker.Mouth;
         if(observer && speech && speech.isPlaying){
             if(Time.time>=nextAcousticCheck){
                 nextAcousticCheck=Time.time+.12f;
@@ -413,10 +498,10 @@ public sealed class StreetLife : MonoBehaviour
         for(int i=0;i<walkers.Count;i++)
         {
             var w=walkers[i];
-            w.Step(Time.time,observer);
+            w.Step(Time.time,observer,w==speaker && Speaking);
             if(car && car.HasDriver && w.Evade(car.FrontBumper,car.SpeedKmh))
             {
-                if(Time.time>=messageUntil)Say(i%2==0?"watch":"alarm",w.Position,i%2==0?.86f:1.04f);
+                if(Time.time>=messageUntil)Say(i%2==0?"watch":"alarm",w.Position,i%2==0?.86f:1.04f,i);
                 message=i%2==0?"Hey! Watch the pavement!":"What are you doing?!";
                 messageUntil=Time.time+2;
             }
@@ -428,10 +513,11 @@ public sealed class StreetLife : MonoBehaviour
         {
             bool pier=gameObject.scene.name=="Pier_Scene";
             bool bump=closest<1.1f && hero.GetComponent<Rigidbody>().linearVelocity.magnitude>3;
-            bool talk=UnityEngine.InputSystem.Keyboard.current?.fKey.wasPressedThisFrame==true;
-            if(bump||talk)Say(bump?"easy":pier?"tools":near%2==0?"hello":"drive",walkers[near].Position,.84f+.055f*(near%5));
+            bool talk=UnityEngine.InputSystem.Keyboard.current?.fKey.wasPressedThisFrame==true ||
+                UnityEngine.InputSystem.Gamepad.current?.buttonWest.wasPressedThisFrame==true;
+            if(bump||talk)Say(bump?"easy":pier?"tools":near%2==0?"hello":"drive",walkers[near].Position,.84f+.055f*(near%5),near);
             message=bump?"Hey, easy!":talk?(pier?"Check the cargo crates. The sub needs three parts.":near%2==0?"Morning. Heading down to the docks?":"Mind the lights. Patrols are out early."):"[F] Talk";
-            messageUntil=Time.time+(talk||bump?2.8f:.001f);
+            messageUntil=Time.time+(talk||bump?Mathf.Max(2.8f,Speaking?speech.clip.length/speech.pitch:0):.001f);
         }
     }
     void OnDestroy()

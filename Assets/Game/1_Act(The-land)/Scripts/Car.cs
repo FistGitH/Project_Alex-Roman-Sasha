@@ -58,6 +58,7 @@ public class Car : MonoBehaviour
     private Renderer[] shell;
     private bool cockpit;
     public bool Cockpit => cockpit;
+    public Transform DriverView => carCamera ? carCamera.transform : null;
 
     private void SwitchView()
     {

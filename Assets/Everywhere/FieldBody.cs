@@ -12,6 +12,39 @@ public sealed class FieldBody : MonoBehaviour
     readonly List<Object> owned=new List<Object>();
     readonly RaycastHit[] hits=new RaycastHit[12];
     Movement walker;
+    readonly Vector3[] soleNormal={Vector3.up,Vector3.up};
+    float clothWater, leatherWater;
+    int clothStep,leatherStep;
+    readonly Color dryCloth=new(.33f,.395f,.414f), dryLeather=new(.285f,.213f,.15f);
+    internal void Weathering(float rainfall,float ground)
+    {
+        float rain=walker && walker.OnFoot ? rainfall : 0;
+        float contact=walker && walker.OnFoot && !walker.Airborne ? ground : 0;
+        clothWater=Mathf.MoveTowards(clothWater,rain,Time.deltaTime*(rain>clothWater?.085f:.012f));
+        float bootTarget=Mathf.Max(contact,rain);
+        leatherWater=Mathf.MoveTowards(leatherWater,bootTarget,Time.deltaTime*(bootTarget>leatherWater?.65f:.025f));
+        // These instances belong to this player. Never change the source fabric.
+        int next=Mathf.RoundToInt(clothWater*64);
+        if(next!=clothStep){
+            clothStep=next;
+            WetFinish(canvas,dryCloth,next/64f,.21f,.45f);
+            WetFinish(trim,new Color(.189f,.222f,.249f),next/64f,.26f,.48f);
+        }
+        next=Mathf.RoundToInt(leatherWater*64);
+        if(next!=leatherStep){
+            leatherStep=next;
+            WetFinish(hide,dryLeather,next/64f,.42f,.74f);
+        }
+    }
+
+    static void WetFinish(Material surface,Color dry,float amount,float matte,float glossy)
+    {
+        var tint=dry*(1-.29f*amount);
+        tint.a=dry.a;
+        surface.SetColor("_BaseColor",tint);
+        surface.SetFloat("_Smoothness",Mathf.Lerp(matte,glossy,amount));
+        surface.SetColor("_EmissionColor",tint.linear*.092f);
+    }
     float jumpPose;
     Camera eyes;
     Rigidbody body;
@@ -51,10 +84,10 @@ public sealed class FieldBody : MonoBehaviour
             owned.Add(m);
             return m;
         }
-        canvas=Finish("Storm twill",new Color(.33f,.395f,.414f),.21f,true);
+        canvas=Finish("Storm twill",dryCloth,.21f,true);
         trim=Finish("Cordura",new Color(.189f,.222f,.249f),.26f,true);
         sole=Finish("Rubber tread",new Color(.047f,.055f,.061f),.2f);
-        hide=Finish("Work boot leather",new Color(.285f,.213f,.15f),.42f,true);
+        hide=Finish("Work boot leather",dryLeather,.42f,true);
         thread=Finish("Waxed cord",new Color(.58f,.52f,.40f),.3f);
         torso=kit.Group("Jacket",Vector3.zero);
         Loft(torso,"Field jacket",canvas,.006f,
@@ -137,7 +170,7 @@ public sealed class FieldBody : MonoBehaviour
         if(uniform==null)return;
         foreach(var r in uniform)r.enabled=dressed;
         foreach(var r in home)r.enabled=!dressed;
-        eyes.GetComponent<FieldHands>()?.Dress(dressed,skin);
+        eyes.GetComponent<FieldHands>()?.Dress(dressed);
     }
 
     // Each section stores height, half-width, depth and forward offset.
@@ -218,16 +251,23 @@ public sealed class FieldBody : MonoBehaviour
         int count=Physics.RaycastNonAlloc(rig.TransformPoint(foot+Vector3.up*.39f),Vector3.down,hits,.86f*scale,
             Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
         float distance=float.MaxValue,y=0;
+        Vector3 normal=Vector3.up;
         for(int j=0;j<count;j++)
         {
             var hit=hits[j];
             if(hit.rigidbody==body || hit.normal.y<.5f || hit.distance>=distance)continue;
             distance=hit.distance;
             var point=hit.point;
+            normal=rig.InverseTransformDirection(hit.normal);
             if(uniform!=null && hit.collider.name=="Steel stairs")
+            {
                 point.y=ApartmentStairs.TreadHeight(point);
+                normal=Vector3.up;
+            }
             y=rig.InverseTransformPoint(point).y;
         }
+        normal=Vector3.RotateTowards(Vector3.up,normal,.4f,0);
+        soleNormal[index]=Vector3.Slerp(soleNormal[index],normal,1-Mathf.Exp(-18*Time.deltaTime));
         return floorOffset[index]=Mathf.MoveTowards(floorOffset[index],Mathf.Clamp(y,-.21f,.26f),Time.deltaTime*4);
     }
 
@@ -282,14 +322,14 @@ public sealed class FieldBody : MonoBehaviour
         float blend=1-Mathf.Exp(-14*Time.deltaTime);
         travel=Vector3.Lerp(travel,Vector3.ClampMagnitude(velocity*.094f,.35f),blend);
         pace=Mathf.Lerp(pace,Mathf.Clamp01(speed*.58f),blend);
-        var here=rig.position;
-        bool climbing=uniform!=null && here.z<-8.58f && here.z>-12.32f && here.x>16.1f && here.x<19.11f;
-        phase+=climbing ? Mathf.Abs(body.linearVelocity.x)*Mathf.PI/.315f*Time.deltaTime
-            : Mathf.Min(15,speed*3.1f)*Time.deltaTime;
+        bool climbing=walker.OnSteps;
+        phase=walker.StridePhase;
+        jumpPose=Mathf.MoveTowards(jumpPose,walker.Airborne?1:0,6f*Time.deltaTime);
         float height=(eyes.transform.position.y-rig.position.y)/scale;
         float crouch=Mathf.Clamp01((1.72f-height)/.78f);
         var pelvis=new Vector3(.021f*pace*Mathf.Sin(phase), .985f-.416f*crouch+.013f*pace*Mathf.Cos(2*phase),-.182f-crouch*.11f);
         pelvis=Vector3.Lerp(pelvis,new Vector3(0,.87f,-.067f),Seated);
+        pelvis.y-=Mathf.Max(0,walker.Landing)*.14f*(1-Seated);
         torso.localPosition=pelvis;
         torso.localRotation=Quaternion.Euler(1-4*crouch+3*pace,Mathf.Sin(phase)*4*pace,0);
         torso.localScale=new Vector3(1,1-crouch*.5f,1);
@@ -300,11 +340,12 @@ public sealed class FieldBody : MonoBehaviour
             if(climbing)foot.z*=.65f;
             float lift=climbing ? .205f*Mathf.Clamp01(speed*2) : (.064f+.036f*pace)*pace;
             foot.y=Ground(foot,i)+Mathf.Max(0,-Mathf.Sin(swing))*lift;
-            jumpPose=Mathf.MoveTowards(jumpPose,walker.Airborne?1:0,3f*Time.deltaTime);
+
             foot=Vector3.Lerp(foot,new Vector3(side*.125f,.15f+side*.055f,.1f+side*.12f),jumpPose);
             foot=Vector3.Lerp(foot,new Vector3(side*.176f,.196f,.309f),Seated);
             boot[i].localPosition=foot;
-            boot[i].localRotation=Quaternion.Euler(8*pace*Mathf.Max(0,Mathf.Sin(swing)),side*7,0);
+            var tilt=Quaternion.FromToRotation(Vector3.up,soleNormal[i]);
+            boot[i].localRotation=Quaternion.Slerp(tilt,Quaternion.identity,Mathf.Max(jumpPose,Seated))*Quaternion.Euler(8*pace*Mathf.Max(0,Mathf.Sin(swing)),side*7,0);
             var hip=pelvis+Vector3.right*(side*.092f);
             var ankle=foot+Vector3.up*.104f;
             var down=(ankle-hip).normalized;

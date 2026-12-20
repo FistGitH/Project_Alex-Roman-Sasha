@@ -11,6 +11,25 @@ internal sealed class FirstPersonArm
     public float gestureWeight;
     public bool breakfast;
     float hold;
+    Vector3 recoil;
+    // Keep an inspected prop bound to the fingers. Only free movement can be interrupted.
+    Vector3 AvoidSurface(Transform eye,Vector3 target,float side,bool carrying)
+    {
+        float effort=actor.Fatigue;
+        float breath=Mathf.Sin(Time.time*(2+effort*1.6f)+side*.09f);
+        target+=eye.up*(breath*(.003f+.008f*effort)-actor.Landing*.104f);
+        Vector3 delta=target-eye.position;
+        Vector3 retreat=Vector3.zero;
+        float margin=carrying?.22f:.135f;
+        if(Physics.SphereCast(eye.position,.047f,delta.normalized,out var wall,delta.magnitude+margin,
+                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
+           !wall.transform.IsChildOf(actor.transform)){
+            float overlap=Mathf.Clamp(delta.magnitude+margin-wall.distance,0,.26f);
+            retreat=wall.normal*overlap-eye.up*(overlap*.22f);
+        }
+        recoil=Vector3.Lerp(recoil,retreat,1-Mathf.Exp(-Time.deltaTime*(retreat.sqrMagnitude>recoil.sqrMagnitude?32:10)));
+        return target+recoil;
+    }
     Vector3 previousWrist;
     Quaternion previousFrame;
     public float upperLength,lowerLength;
@@ -104,7 +123,7 @@ internal sealed class FirstPersonArm
     {
         if (!lookedUp && side<0 && !anchored) { inspect=eye.GetComponent<PropHandling>(); lookedUp=inspect; }
         var prop=!rim && inspect && !held && !crawling ? inspect.Held : null;
-        if(!anchored && !crawling && !held && eye.InverseTransformPoint(wristTarget).y > -.38f)
+        if(!anchored && !crawling && !held && !breakfast)
             wristTarget=Vector3.Lerp(VisibleWrist(eye,wristTarget),wristTarget,Mathf.SmoothStep(0,1,extension));
         hold=prop ? inspect.GripWeight : Mathf.MoveTowards(hold,0,Time.deltaTime*6);
         if(prop)
@@ -148,7 +167,7 @@ internal sealed class FirstPersonArm
                 // Reach from the shoulder first. A handle pointing towards the
                 // camera must not force a right angle through the wrist.
                 var reachDirection=(rim.position-shoulder).normalized;
-                forward=Vector3.RotateTowards(reachDirection,forward,.51f,0);
+                forward=Vector3.RotateTowards(reachDirection,forward,.32f,0);
                 var thumbAxis=Vector3.ProjectOnPlane(axis,forward);
                 if(thumbAxis.sqrMagnitude>.0001f)rimFrame=Quaternion.LookRotation(forward,thumbAxis);
             }
@@ -165,7 +184,27 @@ internal sealed class FirstPersonArm
         }
         upper.localRotation = upperBind;
         elbow.localRotation = elbowBind;
+        if(actor && actor.OnFoot && !actor.MorningBusy && !rim && !anchored && !crawling &&
+           !breakfast && extension<.02f && hold<.01f && pressure<.01f)
+            wristTarget=AvoidSurface(eye,wristTarget,side,held);
+        else recoil=Vector3.zero;
+        float shielding=actor && side<0 && !prop && !held && !grip && !anchored &&
+            !breakfast && !rim && !crawling && hold<.01f ? actor.ShadeEyes*(1-Mathf.Clamp01(extension*4)) : 0;
+        if(shielding>0){
+            float lift=Mathf.SmoothStep(0,1,shielding);
+            var guard=eye.TransformPoint(new Vector3(-.136f,.072f,.266f));
+            wristTarget=Vector3.Lerp(wristTarget,guard,lift)-eye.right*(.06f*Mathf.Sin(lift*Mathf.PI));
+            curl=Mathf.Lerp(curl,.105f,lift);
+        }
         var dir=(wristTarget-shoulder).normalized;
+        // Solve after the handle offset. Pull the shoulder back out of view
+        // on close reaches instead of folding the elbow across the camera.
+        if(breakfast && rim && scoop<=0){
+            float span=upperLength+lowerLength;
+            float reach=Vector3.Distance(wristTarget,shoulder);
+            float target=Mathf.Clamp(reach,span*.935f,span*.982f);
+            shoulder+=dir*((reach-target)*pressure);
+        }
         float distance=Mathf.Clamp(Vector3.Distance(wristTarget,shoulder),.09f,upperLength+lowerLength-.001f);
         float along=(upperLength*upperLength-lowerLength*lowerLength+distance*distance)/(2*distance);
         var pole=Vector3.ProjectOnPlane(eye.right*(side*.63f)-eye.up,dir).normalized;
@@ -183,6 +222,9 @@ internal sealed class FirstPersonArm
                 Vector3.RotateTowards(forearm,relaxed.normalized,Mathf.Deg2Rad*14,0);
             var across=Vector3.Lerp(-eye.right*side+eye.up*.85f,eye.up,grip?1:brace);
             frameTarget=Quaternion.LookRotation(aim,across);
+            if(shielding>0)
+                frameTarget=Quaternion.Slerp(frameTarget,Quaternion.LookRotation(eye.right*.81f+eye.forward*.41f+eye.up*.35f,
+                    -eye.up+eye.forward*.33f),Mathf.SmoothStep(0,1,shielding));
             if(scoop>0)
             {
                 var cupped=Quaternion.LookRotation(eye.forward+eye.up*.18f-eye.right*side*.17f,
@@ -197,10 +239,10 @@ internal sealed class FirstPersonArm
             }
             if(hold>0)frameTarget=Quaternion.Slerp(frameTarget,eye.rotation*previousFrame,hold);
             if(rim)frameTarget=Quaternion.Slerp(frameTarget,rimFrame,pressure);
-            if(breakfast)
+            if(breakfast || (!anchored && !crawling && !prop && shielding<=0))
             {
                 var wanted=frameTarget*Vector3.forward;
-                var limited=Vector3.RotateTowards(forearm,wanted,scoop>0?.94f:.72f,0);
+                var limited=Vector3.RotateTowards(forearm,wanted,scoop>0?.82f:breakfast?.33f:grip?.42f:.24f,0);
                 frameTarget=Quaternion.FromToRotation(wanted,limited)*frameTarget;
             }
             var thumb=Vector3.ProjectOnPlane(indexKnuckle.position-pinkyKnuckle.position,forearm);

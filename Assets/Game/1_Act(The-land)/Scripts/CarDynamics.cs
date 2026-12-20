@@ -80,12 +80,48 @@ public sealed class CarDynamics : MonoBehaviour
         }
     }
 
+    int signal;
+    float startHeading,started;
+    bool blink,radio=true;
+    AudioSource relay;
+
+    void Signals()
+    {
+        var keys=Keyboard.current;
+        if(!car.HasDriver || body.isKinematic){signal=0;blink=false;return;}
+        if(keys==null || CampaignPause.Open)return;
+        if(keys.mKey.wasPressedThisFrame){
+            var menu=FindFirstObjectByType<CampaignPause>();
+            if(menu)radio=menu.ToggleRadio();
+        }
+        int request=keys.zKey.wasPressedThisFrame?-1:keys.xKey.wasPressedThisFrame?1:keys.hKey.wasPressedThisFrame?2:0;
+        if(request!=0){
+            signal=request==signal?0:request;
+            startHeading=transform.eulerAngles.y;
+            started=Time.time;
+        }
+        if(signal!=2 && (signal*Mathf.DeltaAngle(startHeading,transform.eulerAngles.y)>68 || Time.time-started>20))signal=0;
+        bool on=signal!=0 && (Time.time-started)%.74f<.37f;
+        if(on && !blink){
+            if(!relay){
+                relay=gameObject.AddComponent<AudioSource>();
+                relay.playOnAwake=false;
+                relay.clip=Resources.Load<CampaignArt>("CampaignArt").relaySound;
+            }
+            if(relay.clip)relay.PlayOneShot(relay.clip,.14f);
+        }
+        blink=on;
+    }
+
     void LateUpdate()
     {
         if(!view)return;
+        Signals();
         for(int i=0;i<2;i++){
             front[i].intensity=car.HasDriver?CoastalSkyLighting.Dusk*135:0;
-            rear[i].intensity=car.HasDriver?brake*4.5f:0;
+            bool lit=blink && (signal==2 || signal==2*i-1);
+            rear[i].color=lit?new Color(1,.38f,.016f):Color.red;
+            rear[i].intensity=lit?6:car.HasDriver?brake*4.5f:0;
             if(!car.HasDriver||body.isKinematic)tracks[i].emitting=false;
         }
         if(!car.HasDriver||car.Cockpit||body.isKinematic||Time.timeScale<=0){orbit=Vector2.zero;return;}
@@ -107,6 +143,10 @@ public sealed class CarDynamics : MonoBehaviour
         if(!car || !car.HasDriver || body.isKinematic)return;
         float x=car.Cockpit?Screen.width*.5f-72:Screen.width-165;
         var old=GUI.color;
+        if(blink)GUI.color=new Color(1,.65f,.14f);
+        string indicator=signal==2?"<   >":signal<0?"<":signal>0?">":"Z / X / H";
+        CampaignText.Box(new Rect(x,Screen.height-120,144,26),indicator+"    M "+(radio?"ON":"OFF"));
+        GUI.color=old;
         if(car.SpeedKmh>80)GUI.color=new Color(1,.38f,.25f);
         CampaignText.Box(new Rect(x,Screen.height-93,144,61),$"{car.SpeedKmh:0} km/h   /   80\nNITRO   {boost:P0}\nSHIFT   +   W");
         GUI.color=old;

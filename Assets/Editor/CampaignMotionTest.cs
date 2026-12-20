@@ -13,7 +13,7 @@ using UnityEngine.Profiling;
 public static class CampaignMotionTest
 {
     const string State = "Campaign.Motion";
-    static readonly int[] Levels = {2,3,4,6,8};
+    static readonly int[] Levels = {2,3,4,6,8,11};
     static Keyboard keyboard;
     static int index, failures;
     static bool busy;
@@ -65,6 +65,10 @@ public static class CampaignMotionTest
         Time.captureDeltaTime=1f/60f;
         int outside = 0, moving = 0;
         float minY=1, maxSpeed=0;
+        float startStride=actor.StridePhase;
+        int contacts=0;
+        void CountStride(Vector3 point,float radius){contacts++;}
+        actor.Footfall+=CountStride;
         var rb = actor.GetComponent<Rigidbody>();
         for(int i=0;i<60;i++)
         {
@@ -103,16 +107,33 @@ public static class CampaignMotionTest
             }
         }
         timer.Stop();
+        actor.Footfall-=CountStride;
+        if(!float.IsFinite(actor.StridePhase) || (moving>30 && actor.StridePhase==startStride)){
+            Debug.LogError("No gait progression in "+actor.gameObject.scene.name);
+            failures++;
+        }
+        Debug.Log($"GAIT {actor.gameObject.scene.name} contacts={contacts} phase={actor.StridePhase:F2}");
         InputSystem.QueueStateEvent(keyboard,new KeyboardState());
         var pitch=typeof(Movement).GetField("rotX",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
         pitch.SetValue(actor,79f);
         yield return new WaitForSeconds(.72f);
         var uniform=Object.FindFirstObjectByType<FieldBody>();
         var art=Resources.Load<CampaignArt>("CampaignArt");
-        var maps=meshes.SelectMany(m=>m.sharedMaterials)
+        Texture[] HandMaps()=>meshes.SelectMany(m=>m.sharedMaterials)
             .Where(m=>m && m.HasProperty("_BaseMap")).Select(m=>m.GetTexture("_BaseMap")).ToArray();
+        if(uniform && actor.gameObject.scene.name=="TheLand_Scene"){
+            uniform.Dress(false);
+            var bare=HandMaps();
+            if(bare.Count(m=>m==art.armAlbedo)<2 || bare.Contains(art.handAlbedo)){
+                Debug.LogError("Missing bare skin or glove visible before dressing");
+                failures++;
+            }
+            uniform.Dress(true);
+        }
+        var maps=HandMaps();
         Debug.Log("HAND MAPS "+string.Join(", ",maps.Select(m=>m ? m.name : "-")));
         if(!maps.Contains(art.handAlbedo) || !maps.Contains(art.armAlbedo))failures++;
+        if(uniform && actor.gameObject.scene.name=="TheLand_Scene")uniform.Dress(false);
         var room=Object.FindFirstObjectByType<CampaignInteriors>();
         if(!uniform || !room || room.Pieces==0 || !art.airborne || !art.condensation || art.equipment.Any(t=>!t))failures++;
         var boots=uniform.GetComponentsInChildren<Transform>().Where(t=>t.name.StartsWith("Boot ")).ToArray();

@@ -10,6 +10,7 @@ public sealed partial class ShipChapter
     enum ConsoleMode { Deck, Radar, Cameras, Tune, EVA, Pulse }
     Fault fault;
     ConsoleMode console;
+    public bool WearingHelmet=>console==ConsoleMode.EVA;
     readonly List<Fault> incidents=new List<Fault>();
     readonly Dictionary<Fault,Transform> workstations=new Dictionary<Fault,Transform>();
     readonly List<Transform> videoViews=new List<Transform>();
@@ -233,7 +234,7 @@ public sealed partial class ShipChapter
         JudgePulse(dt,m!=null && m.leftButton.wasPressedThisFrame,m!=null && m.rightButton.wasPressedThisFrame);
     }
     void JudgePulse(float dt,bool leftPressed,bool rightPressed){
-        pulseTime+=dt;
+        pulseTime+=dt*CampaignPause.Challenge;
         float left=(pulseTime-pulseWait)/pulseDuration,right=(pulseTime-rightDelay)/rightDuration;
         bool miss=false;
         if(!caughtLeft && leftPressed){caughtLeft=Mathf.Abs(left-1)<.22f;miss=!caughtLeft;}

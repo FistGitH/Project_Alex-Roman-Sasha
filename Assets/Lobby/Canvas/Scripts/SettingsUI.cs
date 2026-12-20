@@ -66,7 +66,10 @@ public class SettingsUI : MonoBehaviour
         if (qualityDropdown != null)
         {
             qualityDropdown.ClearOptions();
-            qualityDropdown.AddOptions(new System.Collections.Generic.List<string> { "Low", "Medium", "High", "Cinematic" });
+            qualityDropdown.AddOptions(new System.Collections.Generic.List<string> {
+                UnityEngine.Rendering.FSRUtils.IsSupported()?"Low  /  FSR 75%":"Low  /  FXAA",
+                UnityEngine.Rendering.FSRUtils.IsSupported()?"Medium  /  FSR 86%":"Medium  /  SMAA",
+                "High  /  SMAA", "Cinematic  /  TAA" });
             qualityDropdown.SetValueWithoutNotify(SettingsManager.Instance.Preset);
         }
     }

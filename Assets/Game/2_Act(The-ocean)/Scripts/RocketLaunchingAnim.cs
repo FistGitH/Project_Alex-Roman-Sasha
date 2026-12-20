@@ -374,7 +374,7 @@ public class RocketLaunchingAnim : MonoBehaviour
 
         launchCamera.transform.position =
             launchCameraPosition +
-            positionNoise * shakePositionStrength * shakeAmount;
+            positionNoise * shakePositionStrength * (CampaignPause.Sway ? shakeAmount : 0f);
 
         LookAtRocket(launchCamera);
 
@@ -385,7 +385,7 @@ public class RocketLaunchingAnim : MonoBehaviour
         );
 
         launchCamera.transform.rotation *= Quaternion.Euler(
-            rotationNoise * shakeRotationStrength * shakeAmount
+            rotationNoise * shakeRotationStrength * (CampaignPause.Sway ? shakeAmount : 0f)
         );
     }
 

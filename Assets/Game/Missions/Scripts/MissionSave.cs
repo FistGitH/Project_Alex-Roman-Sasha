@@ -65,7 +65,7 @@ public class MissionSave : MonoBehaviour
 
     public void DeleteSave()
     {
-        PlayerPrefs.DeleteKey("CampaignScene");
+        PlayerPrefs.DeleteKey(CampaignSave.Key("CampaignScene"));
         MissionManager.ClearSave();
         CampaignSave.Begin();
 
@@ -83,7 +83,7 @@ public class MissionSave : MonoBehaviour
     public bool HasSave()
     {
         return CampaignScene.Playable(CampaignSave.Data.scene) || PlayerPrefs.HasKey(
-            "CurrentMissionID"
+            CampaignSave.Key("CurrentMissionID")
         );
     }
 }

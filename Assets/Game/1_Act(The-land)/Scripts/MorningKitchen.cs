@@ -121,7 +121,7 @@ public sealed partial class MorningRoutine
         for(int i=0;i<2;i++)
         {
             kit.Rod(tray,"Nest",new(0,.028f,(2*i-1)*.078f),new(0,.076f,(2*i-1)*.078f),.15f,carton);
-            eggs[i]=kit.Oval(tray,"Egg",new(0,.119f,(2*i-1)*.078f),new(.124f,.168f,.124f),white);
+            eggs[i]=kit.Oval(tray,"Egg",new(0,.119f,(2*i-1)*.078f),new(.064f,.086f,.064f),white);
         }
         var lamp=kit.Group("Cold light",new(1.09f,2.82f,.9f),fridge).gameObject.AddComponent<Light>();
         lamp.range=2.15f;lamp.intensity=1.4f;lamp.color=new(.78f,.91f,1);
@@ -242,6 +242,7 @@ public sealed partial class MorningRoutine
         {
             pressure[i]=0;
             eggs[i].gameObject.SetActive(true);
+            eggs[i].localRotation=Quaternion.identity;
             eggs[i].localPosition=new(0,.119f,(2*i-1)*.078f);
             fried[i].localScale=Vector3.one;
         }
@@ -328,8 +329,9 @@ public sealed partial class MorningRoutine
             if(u>0 && u<1)
             {
                 float grasp=Window(u,0,.2f,.74f,1);
-                Palm(0,egg.position,grasp,.56f);
-                Grasp(0,egg.position,Vector3.up,Vector3.left,.108f,grasp);
+                egg.rotation=Quaternion.AngleAxis(-32*S(.42f,.69f,u),Vector3.forward);
+                Palm(0,egg.position,grasp,.69f);
+                Grasp(0,egg.position,Vector3.up,Vector3.left,.061f,grasp);
             }
             float run=S(.67f,.98f,u);
             fried[i].localScale=new(run,Mathf.Sqrt(run),run);

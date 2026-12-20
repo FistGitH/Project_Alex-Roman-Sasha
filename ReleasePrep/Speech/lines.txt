@@ -1,0 +1,42 @@
+desk|2|1|The director needs you. Take the east door on the right, by the windows.
+signal|6|1|Our receivers picked up a pulse on the ocean floor.
+ocean|6|1|Same coordinates every time. Nothing on the charts.
+mission|6|1|Take the sub from the pier. Find out what's transmitting.
+boss0|6|1.1|What the hell are you doing in space?!
+boss1|6|1.04|All right. Forget it.
+boss2|6|1.04|We got you a line to the people at Nasa.
+boss3|6|1|Relax. They will tell you what to do.
+boss4|6|0.93|Uh... probably.
+flight0|3|1.03|Flight control. We see your pod. The cell is good, but the dock is dead.
+flight1|3|1.03|Build a jumper on the workshop bench. Connect it at the airlock.
+flight2|3|1.03|Equalize the pressure in hydroponics. Then run a load test at Power Control.
+flight3|3|1.03|See the yellow lever outside the hatch? Manual launch. Leave it alone unless somebody is already inside.
+flight4|3|1.03|If the bus fails, you can divert it to purge. Both compartments will lose pressure.
+flight5|3|1.03|Confirm you copy. Hello?
+easyF|1|1|Hey, easy!
+easyM|5|1|Hey, easy!
+watchF|1|1.09|Hey! Watch the pavement!
+watchM|5|1.09|Hey! Watch the pavement!
+alarmF|1|1.09|What are you doing?!
+alarmM|5|1.09|What are you doing?!
+toolsF|1|1|Check the cargo crates. The sub needs three parts.
+toolsM|5|1|Check the cargo crates. The sub needs three parts.
+helloF|1|1|Morning. Heading down to the docks?
+helloM|5|1|Morning. Heading down to the docks?
+driveF|1|1|Mind the lights. Patrols are out early.
+driveM|5|1|Mind the lights. Patrols are out early.
+coffee|4|1.03|One coffee, coming up.
+tea|4|1.03|One tea, coming up.
+purge|7|1.08|Manual purge. Cabin and airlock.
+lost|7|1.08|Two life signs lost. Capsule still docked.
+launch|7|1.08|Harness locked.
+automatic|7|1.08|Crew signal lost. Automatic launch continues.
+critical|7|1.08|Warning. Hull integrity critical.
+dock|7|1.08|Docking collar engaged.
+power|7|1.08|Launch power restored.
+lure|3|0.91|Hello? Can you hear me?
+log0|5|0.98|We shut down the sonar. The pulse came back anyway, in groups of three. It was coming from inside the intake.
+log1|1|0.98|The sample survived decompression. When the technician spoke, the membrane moved to the rhythm of her voice.
+log2|5|0.98|The director ordered us to seal the specimen in a ballast cartridge. It leaves for orbit with the next supply flight.
+log3|7|0.98|One unlisted cartridge, loaded at the deep station. Somewhere between the airlock and the cargo bay, the seal went missing.
+log4|3|0.98|The recorder caught the director asking to come in. We had already left Earth. The voice came from the other side of the vent.

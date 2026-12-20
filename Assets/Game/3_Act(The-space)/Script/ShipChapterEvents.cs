@@ -11,7 +11,7 @@ public sealed partial class ShipChapter
     }
     IEnumerator NasaCall()
     {
-        busy=true;radio.Stop();radio.loop=false;radio.clip=nasaVoice;radio.Play();
+        busy=true;radio.Stop();radio.loop=false;
         string[] lines={"Flight control. We see your pod. The cell is good, but the dock is dead.",
             "Build a jumper on the workshop bench. Connect it at the airlock.",
             "Equalize the pressure in hydroponics. Then run a load test at Power Control.",
@@ -19,12 +19,17 @@ public sealed partial class ShipChapter
             "If the bus fails, you can divert it to purge. Both compartments will lose pressure.",
             "Confirm you copy. Hello?"};
         float[] ends={.155f,.307f,.48f,.715f,.925f,1f};
+        var clips=CampaignVoice.Sequence("flight",lines.Length);
+        var original=radio.outputAudioMixerGroup;
+        if(clips==null){radio.clip=nasaVoice;radio.Play();}
+        else radio.outputAudioMixerGroup=Resources.Load<CampaignArt>("CampaignArt").phoneBus;
         for(int i=0;i<lines.Length;i++)
         {
             dialog="NASA   /   "+lines[i];
-            while(radio.isPlaying && radio.time<nasaVoice.length*ends[i])yield return null;
+            if(clips!=null){radio.clip=clips[i];radio.Play();}
+            while(CampaignPause.Open || (radio.isPlaying && (clips!=null || radio.time<nasaVoice.length*ends[i])))yield return null;
         }
-        radio.Stop();effects.PlayOneShot(hiss);dialog="UPLINK LOST";yield return new WaitForSeconds(1.7f);
+        radio.Stop();radio.outputAudioMixerGroup=original;effects.PlayOneShot(hiss);dialog="UPLINK LOST";yield return new WaitForSeconds(1.7f);
         dialog=null;beat=Beat.Parts;busy=false;
     }
     void Frame(Vector3 cameraPosition,Vector3 subject)
@@ -99,6 +104,62 @@ public sealed partial class ShipChapter
         stalker.Vanish();stalker.transform.rotation=Quaternion.identity;
         UnlockPlayer(returnTo);beat=Beat.Test;busy=false;Say("Pressure equalized. Hydroponics fire door released.");
     }
+    void ArcAt(Vector3 position)
+    {
+        var kit=Resources.Load<CampaignArt>("CampaignArt");
+        AudioSource.PlayClipAtPoint(kit.relaySound,position,.47f);
+        var node=new GameObject("Generator cable rupture");
+        node.transform.SetPositionAndRotation(position,Quaternion.LookRotation(Vector3.up,Vector3.forward));
+        var sparks=node.AddComponent<ParticleSystem>();
+        sparks.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        var main=sparks.main;
+        main.loop=false;
+        main.simulationSpace=ParticleSystemSimulationSpace.World;
+        main.startSize=new ParticleSystem.MinMaxCurve(.014f,.037f);
+        main.startLifetime=new ParticleSystem.MinMaxCurve(.16f,.62f);
+        main.startSpeed=new ParticleSystem.MinMaxCurve(.7f,3.8f);
+        main.startColor=new Color(1,.65f,.2f,.96f);
+        main.gravityModifier=1.2f;
+        var shape=sparks.shape;
+        shape.radius=.046f;
+        shape.angle=78;
+        var emission=sparks.emission;
+        emission.rateOverTime=0;
+        var renderer=sparks.GetComponent<ParticleSystemRenderer>();
+        renderer.renderMode=ParticleSystemRenderMode.Stretch;
+        renderer.velocityScale=.025f;
+        renderer.lengthScale=1.65f;
+        var glow=new Material(Resources.Load<Shader>("AtmosphereMotes")){mainTexture=kit.airborne};
+        renderer.sharedMaterial=glow;
+        sparks.Play();
+        sparks.Emit(48);
+        var mist=new GameObject("Insulation smoke").AddComponent<ParticleSystem>();
+        mist.transform.SetParent(node.transform,false);
+        mist.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+        main=mist.main;
+        main.loop=false;
+        main.startSpeed=new ParticleSystem.MinMaxCurve(.24f,.62f);
+        main.startSize=new ParticleSystem.MinMaxCurve(.35f,.86f);
+        main.startLifetime=new ParticleSystem.MinMaxCurve(.8f,2.4f);
+        main.startColor=new Color(.58f,.64f,.7f,.28f);
+        shape=mist.shape;
+        shape.radius=.07f;
+        shape.angle=19;
+        emission=mist.emission;
+        emission.rateOverTime=0;
+        var fade=mist.colorOverLifetime;
+        fade.enabled=true;
+        var color=new Gradient();
+        color.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.gray,1)},
+            new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,.2f),new GradientAlphaKey(0,1)});
+        fade.color=color;
+        var haze=new Material(glow){mainTexture=kit.condensation};
+        mist.GetComponent<ParticleSystemRenderer>().sharedMaterial=haze;
+        mist.Play();
+        mist.Emit(18);
+        Destroy(node,2.6f);Destroy(haze,2.7f);Destroy(glow,2.7f);
+    }
+
     IEnumerator Failure()
     {
         busy=true;beat=Beat.Failure;Vector3 returnTo=player.transform.position;LockPlayer();
@@ -117,10 +178,12 @@ public sealed partial class ShipChapter
             rotor.localPosition = new Vector3(.012f*Mathf.Sin(Time.time*72),.45f,0);
             stalker.transform.position+=Vector3.forward*Time.deltaTime*.8f;yield return null;
         }
+        var broken=cable.GetComponentInChildren<Renderer>();
+        ArcAt(broken ? broken.bounds.center : gen.position+Vector3.up);
         cable.gameObject.SetActive(false);effects.PlayOneShot(hiss);
         var lamps=new List<Light>(poweredLights.GetComponentsInChildren<Light>(true));
         lamps.AddRange(legacyLights.GetComponentsInChildren<Light>(true));
-        lamps.Sort((a,b)=>(b.transform.position-gen.position).sqrMagnitude.CompareTo((a.transform.position-gen.position).sqrMagnitude));
+        lamps.Sort((a,b)=>(a.transform.position-gen.position).sqrMagnitude.CompareTo((b.transform.position-gen.position).sqrMagnitude));
         for(int i=0;i<lamps.Count;i++)
         {
             var l=lamps[i];
@@ -141,6 +204,9 @@ public sealed partial class ShipChapter
     void DarkenShip()
     {
         poweredLights.gameObject.SetActive(false);
+        var optics=FindFirstObjectByType<CampaignScene>();
+        if(optics)optics.PowerLost();
+        if(dustFinish)dustFinish.SetFloat("_AmbientLoss",.88f);
         // Interior indicator lenses lose power. Vent beacons have a separate circuit.
         var block=new MaterialPropertyBlock();
         int emission=Shader.PropertyToID("_EmissionColor");
@@ -179,21 +245,21 @@ public sealed partial class ShipChapter
         {
             Frame(new Vector3(-114.1f,1.6f,-35.6f),stalker.transform.position+Vector3.up*.8f);
             lever.Rotate(Vector3.right,65,Space.Self);hatch.localPosition=new Vector3(0,0,1.79f);
-            dialog="MANUAL PURGE  /  CABIN AND AIRLOCK";effects.PlayOneShot(hiss);
+            CampaignVoice.Alert("purge");dialog="MANUAL PURGE  /  CABIN AND AIRLOCK";effects.PlayOneShot(hiss);
             var upright=stalker.transform.rotation;
             for(float t=0;t<1;t+=Time.deltaTime/2.6f){stalker.transform.rotation=Quaternion.Slerp(upright,Quaternion.Euler(0,0,86),t);yield return null;}
-            stalker.Vanish();cabinLight.enabled=false;dialog="Two life signs lost.  ·  Capsule still docked.";
+            stalker.Vanish();cabinLight.enabled=false;CampaignVoice.Alert("lost");dialog="Two life signs lost.  ·  Capsule still docked.";
         }
         else
         {
             Frame(capsule.position+new Vector3(0,1.45f,.57f),capsule.position+new Vector3(.15f,1,-1.5f));
             hatch.localPosition=new Vector3(0,0,1.79f);effects.PlayOneShot(knock);
-            dialog="NORMAL LAUNCH  /  HARNESS LOCKED";yield return new WaitForSeconds(1.3f);
+            CampaignVoice.Alert("launch");dialog="NORMAL LAUNCH  /  HARNESS LOCKED";yield return new WaitForSeconds(1.3f);
             dialog=null;
             yield return AttackView(true);
-            dialog="Crew signal lost.  ·  Automatic launch continues.";
+            CampaignVoice.Alert("automatic");dialog="Crew signal lost.  ·  Automatic launch continues.";
         }
-        yield return new WaitForSeconds(3);
+        yield return new WaitForSeconds(3.55f);
         GoodEndingRocket.DockedAfterPurge=sacrifice;
         yield return SceneManager.LoadSceneAsync(sacrifice?"Good_Ending":"BadEnding");
     }

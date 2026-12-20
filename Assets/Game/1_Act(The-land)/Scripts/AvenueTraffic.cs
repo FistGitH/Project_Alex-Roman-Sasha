@@ -66,7 +66,7 @@ public sealed class AvenueTraffic : MonoBehaviour
         }
         Mark(156.7f,59.86f,185,.11f);
         Mark(156.7f,60.18f,185,.11f);
-        foreach(float x in new[]{55.37f,257.37f})Mark(x,30,.11f,51);
+        foreach(float x in new[]{55.43f,257.53f})Mark(x,28,.11f,47);
         var paint=GameObject.Find("Block1N Paint").GetComponent<Renderer>().sharedMaterial;
         void Stroke(Vector3 from,Vector3 to,float width)
         {
@@ -81,6 +81,24 @@ public sealed class AvenueTraffic : MonoBehaviour
             for(float x=67;x<248;x+=7)Stroke(new Vector3(x,4.186f,z),new Vector3(x+3,4.186f,z),.11f);
         foreach(float x in new[]{52.2f,59,254.2f,261})
             for(float z=8;z<52;z+=7)Stroke(new Vector3(x,4.186f,z),new Vector3(x,4.186f,z+3),.11f);
+        // Short painted arcs join the lane guides through each intersection.
+        var bends=new[]{new Vector3(52,4.195f,2),new Vector3(52,4.195f,64),
+            new Vector3(261,4.195f,64),new Vector3(261,4.195f,2)};
+        var vectors=new[]{Vector3.right,Vector3.forward,Vector3.right,Vector3.back,Vector3.right};
+        for(int i=0;i<bends.Length;i++){
+            Vector3 a=vectors[i],b=vectors[i+1];
+            Vector3 pivot=bends[i]-a*9+b*9;
+            Vector3 Arc(float angle)=>pivot+9*(a*Mathf.Sin(angle)-b*Mathf.Cos(angle));
+            for(int j=0;j<6;j++)Stroke(Arc(j*Mathf.PI/12),Arc((j+.56f)*Mathf.PI/12),.14f);
+        }
+        foreach(float x in new[]{55.6f,257.7f}){
+            foreach(float z in new[]{6.25f,51.25f}){
+                for(int j=-7;j<=7;j++){
+                    var mid=new Vector3(x+j*.88f,4.198f,z);
+                    Stroke(mid-Vector3.forward*.95f,mid+Vector3.forward*.95f,.41f);
+                }
+            }
+        }
         void Arrow(Vector3 at,Vector3 incoming,Vector3 outgoing)
         {
             at.y=4.202f;
@@ -114,14 +132,14 @@ public sealed class AvenueTraffic : MonoBehaviour
             var pole=GameObject.CreatePrimitive(PrimitiveType.Cylinder);pole.transform.SetParent(post.transform,false);
             pole.transform.localPosition=new Vector3(0,-1.34f,.13f);pole.transform.localScale=new Vector3(.075f,1.32f,.075f);
         }
-        int j=0;
+        int trafficIndex=0;
         foreach(float exit in new[]{55.6f,257.7f,385.6f,590.6f,750.6f}){
-            var t=Instantiate(parked[j++%parked.Count],transform);
+            var t=Instantiate(parked[trafficIndex++%parked.Count],transform);
             t.name="City traffic";var rb=t.gameObject.AddComponent<Rigidbody>();
             rb.isKinematic=true;rb.interpolation=RigidbodyInterpolation.Interpolate;
             var origin=new Vector3(exit+96,t.position.y,-6.3f);
             rb.position=origin;rb.rotation=Quaternion.Euler(0,90,0);
-            traffic.Add(new Motorist{body=rb,origin=origin,exit=exit,until=Time.time+j*2});
+            traffic.Add(new Motorist{body=rb,origin=origin,exit=exit,until=Time.time+trafficIndex*2});
         }
     }
 
@@ -159,8 +177,28 @@ public sealed class AvenueTraffic : MonoBehaviour
                 Clone(litter,x+11.5f,60+side*10.91f);
             }
         }
-        foreach(float x in new[]{47f,64.7f,249f,266.4f})
-            foreach(float z in new[]{17f,40f})Clone(light,x,z,90);
+        foreach(float x in new[]{55.6f,257.7f,385.6f,590.6f,750.6f}){
+            foreach(int side in new[]{-1,1}){
+                float edge=x+side*8.15f;
+                foreach(int direction in new[]{-1,1}){
+                    float start=direction==1?10f:-16.25f;
+                    float end=direction==1?47.8f:-58;
+                    var curb=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    curb.name="Cross street pavement";
+                    curb.transform.SetParent(district,false);
+                    curb.transform.position=new Vector3(edge,4.269f,(start+end)/2);
+                    curb.transform.localScale=new Vector3(2.15f,.21f,Mathf.Abs(end-start));
+                    curb.GetComponent<Renderer>().sharedMaterial=pavement;
+                    float yaw=side==1?90:-90;
+                    Clone(light,edge,start+direction*3,yaw);
+                    Clone(light,edge,end-direction*4,yaw);
+                    Clone(trees,edge,start+direction*11);
+                    Clone(bench,edge,start+direction*16,yaw);
+                    Clone(litter,edge,start+direction*18,yaw);
+                    Clone(trees,edge,start+direction*26);
+                }
+            }
+        }
     }
 
     void FixedUpdate()

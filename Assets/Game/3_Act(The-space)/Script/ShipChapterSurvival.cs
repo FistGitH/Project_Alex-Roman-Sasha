@@ -166,7 +166,7 @@ public sealed partial class ShipChapter
         yield return new WaitForSeconds(.85f);
         if(!roll || !Selected(Gear.Bandage) || busy || wounds==0)yield break;
         bag.it_remove(roll,1);
-        wounds--;bloodTime=Time.time-2;Say("Bandage applied.");
+        wounds--;bleedingUntil=0;bloodTime=Time.time-2;Say("Bandage applied.");
     }
     void DrawInjury(float w,float h)
     {

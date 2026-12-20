@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DefineConstants>SHERPA_ONNX</DefineConstants>
+    <Lib>../../Library</Lib>
+    <P>$(Lib)/VoiceSource/Runtime</P>
+    <UnityManaged>C:/Program Files/Unity/Hub/Editor/6000.1.11f1/Editor/Data/Managed/UnityEngine</UnityManaged>
+    <BaseOutputPath>../../Library/BakeOutput</BaseOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(P)/Tts/Engine/TtsEngine.cs;$(P)/Tts/Engine/ITtsEngine.cs;$(P)/Tts/Engine/TtsResult.cs;$(P)/Tts/Config/TtsConfigBuilder.cs;$(P)/Tts/Config/TtsGenerationConfigMapper.cs;$(P)/Tts/Data/TtsGenerationConfig.cs;$(P)/Tts/Data/TtsProfile.cs;$(P)/Tts/Data/TtsModelType.cs;$(P)/Common/Data/*.cs;$(P)/Common/Platform/NativeLocaleGuard.cs;$(P)/Common/Validation/ModelFileValidator.cs"/>
+    <Reference Include="sherpa-onnx"><HintPath>$(Lib)/sherpa-onnx.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.AudioModule"><HintPath>$(UnityManaged)/UnityEngine.AudioModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(UnityManaged)/UnityEngine.CoreModule.dll</HintPath></Reference>
+    <None Include="$(Lib)/onnxruntime.dll;$(Lib)/sherpa-onnx-c-api.dll" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>
+

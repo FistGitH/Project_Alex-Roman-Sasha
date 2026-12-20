@@ -80,3 +80,12 @@ MonoBehaviour:
   condensation: {fileID: 2800000, guid: 48ce4fe01f822bc4f91440b53da49a18, type: 3}
   roadWind: {fileID: 8300000, guid: 6c7312d1af74e3f4599722894161fafc, type: 3}
   reverseGear: {fileID: 8300000, guid: 496267bbcffddfb458351d3214c6cd1a, type: 3}
+  phoneBus: {fileID: -5089197927646192973, guid: 49cd0c301bbd2451c95f6850cb4609ea, type: 2}
+  monsterBus: {fileID: 3914450066440622635, guid: 49cd0c301bbd2451c95f6850cb4609ea, type: 2}
+  submerged: {fileID: 8300000, guid: d67247d52f0c9ca4ba0fb9dc33a1a641, type: 3}
+  roomTone: {fileID: 8300000, guid: f6cd2b38ae8e92a458b44b8ba3447d11, type: 3}
+  fingerprints: {fileID: 2800000, guid: face79ff4c9a432448cfcfc1c3582d74, type: 3}
+  hullKnock: {fileID: 8300000, guid: bd360c17ee48680469c3a53cf65ece65, type: 3}
+  latch: {fileID: 8300000, guid: b1db77bf394380545950b26ca439e154, type: 3}
+  pneumatic: {fileID: 8300000, guid: 5fd148ed4eb45f74d9cf8820faf9cdcc, type: 3}
+  splash: {fileID: 8300000, guid: ebd04ec77860990499a78f268aa7df2b, type: 3}

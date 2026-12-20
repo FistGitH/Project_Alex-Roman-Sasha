@@ -400,3 +400,71 @@ Subtitle size|Размер субтитров|Untertitelgröße
 Camera sway|Качание камеры|Kamerabewegung
 Invert mouse|Инверсия мыши|Maus umkehren
 Save checkpoint|Сохранить прогресс|Fortschritt speichern
+
+Drink|Выпить|Trinken
+Empty cup|Пусто|Leer
+Difficulty|Сложность|Schwierigkeit
+Story|Сюжет|Geschichte
+Standard|Обычная|Normal
+Survival|Выживание|Überleben
+Affects driving assistance, shark attacks and the ship hunt.|Меняет помощь на поворотах, атаки акул и охоту на корабле.|Ändert die Fahrhilfe, die Haiangriffe und die Jagd an Bord.
+Inventory|Инвентарь|Inventar
+Change item|Сменить предмет|Gegenstand wechseln
+Drag to rotate|Перетаскивайте мышью для вращения|Zum Drehen ziehen
+Scroll to zoom|Колесо мыши для масштаба|Zum Zoomen scrollen
+Inventory empty|Инвентарь пуст|Inventar leer
+
+Hold to skip|Удерживайте для пропуска|Zum Überspringen halten
+LAST CHECKPOINT|КОНТРОЛЬНАЯ ТОЧКА|LETZTER KONTROLLPUNKT
+BACKUP RESTORED|ВОССТАНОВЛЕНО ИЗ КОПИИ|SICHERUNG GELADEN
+Apartment|Квартира|Wohnung
+Morning commute|Дорога на работу|Arbeitsweg
+Harbour office|Офис в порту|Hafenbüro
+Repair dock|Ремонтный причал|Reparaturdock
+Deep descent|Погружение|Tauchfahrt
+Submerged station|Подводная база|Unterwasserstation
+Orbital vessel|Космический корабль|Raumschiff
+Blackout|Отключение энергии|Stromausfall
+Could not save. Select Lobby again to leave without saving.|Ошибка записи. Снова выберите лобби для выхода без сохранения.|Speichern fehlgeschlagen. Zum Verlassen ohne Speichern erneut Lobby wählen.
+Could not save. Check free disk space.|Ошибка записи. Проверьте свободное место на диске.|Speichern fehlgeschlagen. Freien Speicher prüfen.
+Play recording|Слушать запись|Aufnahme abspielen
+Stop recording|Остановить запись|Wiedergabe stoppen
+Hold B to sample the sonar|Удерживайте B для записи сигнала|B halten zum Aufzeichnen
+Hold B to read the relay|Удерживайте B для проверки реле|B halten zum Prüfen des Relais
+Hold B to arm a delayed decoy|Удерживайте B для запуска приманки|B halten für verzögertes Ablenkungsmanöver
+Receiver offline|Приёмник отключён|Empfänger offline
+Relay cooling down|Перезарядка реле|Relais lädt
+Relay armed. Move away.|Приманка включена. Отойдите.|Köder aktiviert. Abstand halten.
+Three pulses. Compare with a station panel.|Три импульса. Сравните с сигналом на пульте базы.|Drei Impulse. Am Stationspult vergleichen.
+Signal matched. Extended decoy unlocked.|Сигнал совпал. Приманка усилена.|Signal bestätigt. Köder verstärkt.
+Signal copied. Missing office sample.|Сигнал записан. Не хватает образца из офиса.|Signal kopiert. Büroprobe fehlt.
+Depth|Глубина|Tiefe
+
+Bold subtitles|Жирный шрифт|Fette Untertitel
+[ESC]  Back|[ESC]  Назад|[ESC]  Zurück
+Look sensitivity|Чувствительность мыши|Mausempfindlichkeit
+Repel now|Отпугнуть|Abwehren
+Attack repelled|Атака отбита|Angriff abgewehrt
+Recharge|Перезарядка|Aufladen
+Pulse|Импульс|Impuls
+Sound cues|Подписи звуков|Geräuschhinweise
+Ahead|Впереди|Vorne
+Behind|Сзади|Hinten
+Left|Слева|Links
+Right|Справа|Rechts
+Door opening|Открывается дверь|Tür öffnet sich
+Door closing|Закрывается дверь|Tür schließt sich
+Breaking crockery|Разбилась посуда|Geschirr zerbricht
+Electrical arcing|Треск разряда|Elektrisches Knistern
+Heavy footsteps|Тяжёлые шаги|Schwere Schritte
+Hull impact|Удар по корпусу|Aufprall am Rumpf
+Police siren|Сирена полиции|Polizeisirene
+
+Graphics|Графика|Grafik
+Quality|Качество|Qualität
+Light bloom|Свечение|Lichtschein
+Film grain|Зернистость|Filmkorn
+Use Left and Right to adjust the image.|Меняйте параметры стрелками влево и вправо.|Mit den Pfeiltasten links und rechts passt du das Bild an.
+Slot|Слот|Slot
+Empty slot|Пустой слот|Freier Speicherplatz
+Overwrite slot|Заменить слот|Slot ersetzen

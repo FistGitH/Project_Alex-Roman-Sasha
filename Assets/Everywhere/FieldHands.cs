@@ -243,7 +243,7 @@ public sealed class FieldHands : MonoBehaviour
         CopyGeometry(meshes,carried);
     }
 
-    static void CopyGeometry(MeshFilter[] meshes,Transform carried)
+    internal static void CopyGeometry(MeshFilter[] meshes,Transform carried)
     {
         foreach(var mesh in meshes)
         {
@@ -318,9 +318,53 @@ public sealed class FieldHands : MonoBehaviour
 
     readonly Transform[] bareWrists=new Transform[2];
     public MorningRoutine Morning {get;set;}
-    public void Dress(bool dressed,Material bare)
+    Material bareHand;
+    Mesh wristBridge;
+    // Local Y follows the bisector of the palm and forearm. Narrow the joint
+    // towards the wrist and tuck both ends under the imported skin.
+    static Mesh WristBridge()
+    {
+        const int steps=32;
+        var rings=new Vector3[]{
+            new(.022f,-.083f,.028f), new(.030f,-.060f,.039f),
+            new(.031f,-.040f,.042f), new(.031f,-.020f,.042f),
+            new(.030f,.002f,.041f), new(.029f,.020f,.040f),
+            new(.026f,.036f,.036f), new(.016f,.052f,.023f)
+        };
+        var points=new Vector3[steps*rings.Length];
+        var uv=new Vector2[points.Length];
+        var triangles=new int[6*steps*(rings.Length-1)];
+        int t=0;
+        for(int row=0;row<rings.Length;row++){
+            var r=rings[row];
+            for(int i=0;i<steps;i++){
+                float angle=i*(2*Mathf.PI/steps);
+                int n=row*steps+i;
+                points[n]=new Vector3(Mathf.Cos(angle)*r.x,r.y,Mathf.Sin(angle)*r.z);
+                uv[n]=new Vector2(.5f+.18f*Mathf.Cos(angle),.5f+r.y*3);
+                if(row==0)continue;
+                int next=row*steps+(i+1)%steps;
+                triangles[t++]=n-steps; triangles[t++]=n; triangles[t++]=next-steps;
+                triangles[t++]=next-steps; triangles[t++]=n; triangles[t++]=next;
+            }
+        }
+        var result=new Mesh{name="Wrist contour",vertices=points,uv=uv,triangles=triangles};
+        result.RecalculateNormals();
+        result.RecalculateTangents();
+        result.RecalculateBounds();
+        return result;
+    }
+    public void Dress(bool dressed)
     {
         if(!rig)return;
+        if(!bareHand)
+        {
+            // The hand atlas includes the glove. Use a central skin patch from the forearm instead.
+            bareHand=new Material(sleeve){name="Bare palms"};
+            bareHand.SetTextureScale("_BaseMap",new Vector2(.42f,.42f));
+            bareHand.SetTextureOffset("_BaseMap",new Vector2(.29f,.29f));
+            bareHand.SetFloat("_BumpScale",.38f);
+        }
         for(int i=0;i<2;i++)
         {
             var cuff=arms[i].cuff;
@@ -328,15 +372,15 @@ public sealed class FieldHands : MonoBehaviour
                 if(r.transform!=bareWrists[i])r.enabled=false;
             if(!bareWrists[i])
             {
-                var joint=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                joint.name="Wrist";
-                var col=joint.GetComponent<Collider>();
-                col.enabled=false;
-                Destroy(col);
-                joint.GetComponent<Renderer>().sharedMaterial=bare;
+                if(!wristBridge)wristBridge=WristBridge();
+                var joint=new GameObject("Wrist",typeof(MeshFilter),typeof(MeshRenderer));
+                joint.GetComponent<MeshFilter>().sharedMesh=wristBridge;
+                var surface=joint.GetComponent<Renderer>();
+                surface.sharedMaterial=bareHand;
+                surface.shadowCastingMode=ShadowCastingMode.Off;
                 bareWrists[i]=joint.transform;
                 joint.transform.SetParent(cuff,false);
-                joint.transform.localScale=new Vector3(.058f,.086f,.056f);
+                joint.transform.localScale=Vector3.one;
             }
             bareWrists[i].gameObject.SetActive(!dressed);
         }
@@ -344,7 +388,7 @@ public sealed class FieldHands : MonoBehaviour
         {
             var slots=mesh.sharedMaterials;
             for(int i=0;i<slots.Length;i++)
-                if(slots[i]==skin || slots[i]==bare)slots[i]=dressed ? skin : bare;
+                if(slots[i]==skin || slots[i]==bareHand)slots[i]=dressed ? skin : bareHand;
             mesh.sharedMaterials=slots;
         }
     }
@@ -353,7 +397,7 @@ public sealed class FieldHands : MonoBehaviour
     void LateUpdate()
     {
         if (!rig || !body) return;
-        if(Morning)
+        if(walker && walker.OnFoot)
         {
             var movement=transform.InverseTransformDirection(previousAim-transform.forward);
             previousAim=transform.forward;
@@ -378,7 +422,7 @@ public sealed class FieldHands : MonoBehaviour
         float pace = walker ? Mathf.Clamp01(speed / Mathf.Max(1, walker.runSpeed)) : 0;
         airborne = Mathf.MoveTowards(airborne, walker && walker.Airborne ? 1f : 0f, Time.deltaTime * 6f);
         gait = Mathf.MoveTowards(gait, pace * (1-airborne), 4 * Time.deltaTime);
-        phase += (5 + gait * 7) * Time.deltaTime;
+        phase = walker ? walker.StridePhase + Mathf.PI*.5f : 0;
         lift = Mathf.Lerp(lift, Mathf.Clamp(body.linearVelocity.y * -.007f, -.04f, .04f), Time.deltaTime * 9);
         if (reach > 0) reach = Mathf.Max(0, reach - Time.deltaTime / reachSeconds);
         if(reach<=0)doorLeaf=null;
@@ -429,27 +473,23 @@ public sealed class FieldHands : MonoBehaviour
             var shoulder = transform.TransformPoint(new Vector3(side * .205f, -.235f + counterSwing*.009f, -.105f + swing*.026f));
             var rest = new Vector3(side * .213f + swing * .016f, -.235f + swing * .037f + gait * .022f + lift, .352f + swing * .068f);
             if (holding) rest = new Vector3(.18f, -.184f + swing * .01f, .34f);
-            else if(Morning && !pickup)
-            {
-                float run=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.58f,.95f,gait));
-                float breath=Mathf.Sin(Time.time*1.67f+i*.29f);
-                // Bend on the forward stride and let the relaxed fingers trail
-                // the camera slightly when changing direction.
-                rest+=handLag+new Vector3(-side*(.015f+.043f*run)*swing,
-                    -.014f+run*.036f+counterSwing*.019f+.004f*breath,
-                    .009f*breath-.034f*run+counterSwing*.018f);
+            else if (!atHelm && !driver)
                 shoulder+=transform.right*(side*.011f*counterSwing);
-            }
             if (!atHelm && !driver)
             {
                 float sprint = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.6f,.93f,gait));
-                var relaxed = new Vector3(side*.227f, -.665f + .045f*swing, .055f + swing*.24f);
+                var relaxed = new Vector3(side*.247f, -.32f + .038f*swing, .285f);
                 var running = new Vector3(side*(.21f-.058f*swing), -.31f+.108f*swing, .235f+.14f*swing);
                 var leap = new Vector3(side*.256f, -.218f + side*.034f, .29f);
                 if (!holding)
+                {
+                    float direction = Mathf.Clamp(Vector3.Dot(body.linearVelocity,Vector3.ProjectOnPlane(transform.forward,Vector3.up).normalized)/2,-1,1);
+                    relaxed.z+=swing*.105f*direction;
                     rest = Vector3.Lerp(Vector3.Lerp(relaxed,running,sprint),leap,airborne);
+                }
                 else rest += new Vector3(.012f*counterSwing,.032f*swing+.04f*airborne,.038f*swing);
             }
+            if (!atHelm && !driver) rest+=handLag*(holding?.42f:1f);
             if (driver)
             {
                 var point = wheel.TransformPoint(new Vector3(side * .156f,.068f,0));
@@ -511,6 +551,8 @@ public sealed class FieldHands : MonoBehaviour
     void OnDestroy()
     {
         console?.Dispose();
+        Destroy(wristBridge);
+        Destroy(bareHand);
         Destroy(sleeve);
         Destroy(skin);
         Destroy(rubber);

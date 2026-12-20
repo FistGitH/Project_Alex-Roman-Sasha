@@ -180,6 +180,7 @@ public class GoInRocket : MonoBehaviour
         var part = NearbyPart(player.View.transform.position);
         var control = NearbyControl();
         var card = ReleasedCard(player.View.transform.position);
+        if(!playernear)FocusLine.Offer(card?card.transform:part?part.transform:control?control.transform:null,3);
         bool focused = playernear || part || control || card;
         if (!focused && !ownsPrompt) return;
         ownsPrompt = focused;
